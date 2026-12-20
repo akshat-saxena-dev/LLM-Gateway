@@ -53,6 +53,12 @@ third_party_provenance:
     direct or indirect, resulting from the use of the dataset.'
   distribution_note: PAWS contains longer Wikipedia sentences with adversarial word swaps; binary label=0
     pairs are labeled near_miss (never opposite).
+  removed_label_errors:
+  - id: paws_n16
+    row_idx: 346
+    original_label: near_miss
+    reason: Identical text_a and text_b (cosine=1.000000); PAWS dataset label error.
+  active_count: 39
 pairs:
 - id: cp001
   text_a: What is the capital of Japan?
@@ -1253,14 +1259,6 @@ pairs:
   label: near_miss
   source: third_party
   rationale: PAWS labeled_final/test row_idx=1 label=0
-- id: paws_n16
-  text_a: 'This is a list of international sporting events in the Greater Manila Area in the Philippines
-    :'
-  text_b: 'This is a list of international sporting events in the Greater Manila Area in the Philippines
-    :'
-  label: near_miss
-  source: third_party
-  rationale: PAWS labeled_final/test row_idx=346 label=0
 - id: paws_n17
   text_a: Warwick Brown ( born in Sydney , 24 December 1949 ) is a former racing driver from Australia
     .
