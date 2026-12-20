@@ -49,10 +49,10 @@ def test_json_formatter_redacts_prompts_and_secrets() -> None:
     record.prompt = "secret user prompt"
     record.authorization = "Bearer top-secret"
     record.api_key = "sk-live-123"
-    record.served_model = "gemini-2.5-flash"
+    record.served_model = "gemini-3.1-flash-lite"
 
     parsed = json.loads(formatter.format(record))
     assert parsed["prompt"] == "[REDACTED]"
     assert parsed["authorization"] == "[REDACTED]"
     assert parsed["api_key"] == "[REDACTED]"
-    assert parsed["served_model"] == "gemini-2.5-flash"
+    assert parsed["served_model"] == "gemini-3.1-flash-lite"

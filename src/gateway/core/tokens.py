@@ -61,5 +61,6 @@ def estimate_max_cost_micro_usd(
 ) -> int:
     """Upper-bound reservation cost in integer micro-USD before calling a provider."""
     prompt_tokens = estimate_prompt_tokens(messages)
-    completion_tokens = max_tokens if max_tokens is not None else min(1024, model.max_output_tokens)
+    requested_out = max_tokens if max_tokens is not None else model.default_max_tokens
+    completion_tokens = min(requested_out, model.max_output_tokens)
     return usd_to_micro_usd(calculate_cost_usd(model, prompt_tokens, completion_tokens))

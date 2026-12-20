@@ -43,9 +43,12 @@ async def chat_completions(
             request_id=request_id,
         )
         headers = {
+            "X-Model-Requested": body.model,
+            "X-Model-Served": proxy_resp.result.model,
             "X-Model-Used": proxy_resp.result.model,
             "X-Provider-Used": proxy_resp.provider,
             "X-Route-Reason": proxy_resp.route_reason,
+            "X-Fallback-Used": "true" if proxy_resp.route_reason == "fallback" else "false",
             "X-Cache-Status": "bypass",
         }
         return JSONResponse(content=proxy_resp.result.to_openai_dict(), headers=headers)

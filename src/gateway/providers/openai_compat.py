@@ -21,10 +21,13 @@ def _extract_usage(raw_usage: dict[str, Any] | None) -> NormalizedUsage:
     prompt = int(raw_usage.get("prompt_tokens") or 0)
     completion = int(raw_usage.get("completion_tokens") or 0)
     total = int(raw_usage.get("total_tokens") or (prompt + completion))
+    details = raw_usage.get("completion_tokens_details")
+    reasoning = int(details.get("reasoning_tokens") or 0) if isinstance(details, dict) else 0
     return NormalizedUsage(
         prompt_tokens=prompt,
         completion_tokens=completion,
         total_tokens=total,
+        reasoning_tokens=reasoning,
     )
 
 

@@ -11,6 +11,7 @@ from gateway.core.config import (
     EmbeddingConfig,
     ModelCapabilities,
     ModelConfig,
+    ModelLimits,
     ModelsRegistry,
     ProviderConfig,
     Settings,
@@ -23,8 +24,18 @@ class InMemoryFakeRedis:
 
     def __init__(self) -> None:
         self.store: dict[str, int] = {}
+        self.cooldowns: dict[str, int] = {}
         self.fail_on_eval = False
         self.ping_ok = True
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> bool:
+        if ex is not None:
+            self.cooldowns[key] = int(ex)
+        self.store[key] = 1
+        return True
+
+    async def ttl(self, key: str) -> int:
+        return self.cooldowns.get(key, -2)
 
     async def ping(self) -> bool:
         if not self.ping_ok:
@@ -36,6 +47,34 @@ class InMemoryFakeRedis:
             raise ConnectionError("redis unavailable")
         keys = keys_and_args[:numkeys]
         args = keys_and_args[numkeys:]
+        if "rpm_lim" in script:
+            # RESERVE_MODEL_QUOTA_LUA
+            est = int(args[0])
+            rpm_lim, rpd_lim, tpm_lim, tpd_lim = (int(a) for a in args[1:5])
+            cur_rpm = self.store.get(keys[0], 0)
+            cur_rpd = self.store.get(keys[1], 0)
+            cur_tpm = self.store.get(keys[2], 0)
+            cur_tpd = self.store.get(keys[3], 0)
+            if rpm_lim > 0 and (cur_rpm + 1) > rpm_lim:
+                return -1
+            if rpd_lim > 0 and (cur_rpd + 1) > rpd_lim:
+                return -2
+            if tpm_lim > 0 and (cur_tpm + est) > tpm_lim:
+                return -3
+            if tpd_lim > 0 and (cur_tpd + est) > tpd_lim:
+                return -4
+            self.store[keys[0]] = cur_rpm + 1
+            self.store[keys[1]] = cur_rpd + 1
+            if est > 0:
+                self.store[keys[2]] = cur_tpm + est
+                self.store[keys[3]] = cur_tpd + est
+            return 1
+        if "tpm_val" in script:
+            # RECONCILE_MODEL_TOKENS_LUA
+            delta = int(args[0])
+            self.store[keys[0]] = max(0, self.store.get(keys[0], 0) + delta)
+            self.store[keys[1]] = max(0, self.store.get(keys[1], 0) + delta)
+            return 1
         if "INCRBY" in script:
             # RESERVE_SPEND_LUA
             k_spend = self.store.get(keys[0], 0)
@@ -196,22 +235,26 @@ def test_registry() -> ModelsRegistry:
             dimensions=768,
             version="gemini-embedding-001:768",
             price_input_per_1m_usd=0.15,
+            limits=ModelLimits(tier="free", rpm=100, rpd=1000, tpm=30000, tpd=None),
         ),
         models={
-            "gemini-2.5-flash": ModelConfig(
+            "gemini-3.1-flash-lite": ModelConfig(
                 provider="gemini",
                 tier="cheap",
+                role="primary_cheap",
                 context_window=1048576,
                 max_output_tokens=8192,
-                price_input_per_1m_usd=0.30,
-                price_output_per_1m_usd=2.50,
+                price_input_per_1m_usd=0.25,
+                price_output_per_1m_usd=1.50,
                 capabilities=ModelCapabilities(
                     streaming=True, tools=True, vision=True, structured_output=True
                 ),
+                limits=ModelLimits(tier="free", rpm=15, rpd=500, tpm=250000, tpd=None),
             ),
             "openai/gpt-oss-20b": ModelConfig(
                 provider="groq",
                 tier="cheap",
+                role="primary_cheap",
                 context_window=131072,
                 max_output_tokens=8192,
                 price_input_per_1m_usd=0.075,
@@ -219,13 +262,28 @@ def test_registry() -> ModelsRegistry:
                 capabilities=ModelCapabilities(
                     streaming=True, tools=True, vision=False, structured_output=True
                 ),
+                limits=ModelLimits(tier="free", rpm=10, rpd=100, tpm=8000, tpd=200000),
+            ),
+            "openai/gpt-oss-120b": ModelConfig(
+                provider="groq",
+                tier="strong",
+                role="primary_strong",
+                context_window=131072,
+                max_output_tokens=8192,
+                price_input_per_1m_usd=0.15,
+                price_output_per_1m_usd=0.60,
+                capabilities=ModelCapabilities(
+                    streaming=True, tools=True, vision=False, structured_output=True
+                ),
+                limits=ModelLimits(tier="free", rpm=10, rpd=100, tpm=8000, tpd=200000),
             ),
         },
         fallback_order={
-            "gemini-2.5-flash": ["openai/gpt-oss-20b"],
-            "openai/gpt-oss-20b": ["gemini-2.5-flash"],
+            "gemini-3.1-flash-lite": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
+            "openai/gpt-oss-20b": ["gemini-3.1-flash-lite", "openai/gpt-oss-120b"],
+            "openai/gpt-oss-120b": ["gemini-3.1-flash-lite", "openai/gpt-oss-20b"],
         },
-        default_model="gemini-2.5-flash",
+        default_model="gemini-3.1-flash-lite",
     )
 
 

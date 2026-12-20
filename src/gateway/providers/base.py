@@ -13,6 +13,7 @@ class NormalizedUsage:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     total_tokens: int = 0
+    reasoning_tokens: int = 0
 
 
 @dataclass(slots=True)
@@ -24,17 +25,22 @@ class ChatResult:
     usage: NormalizedUsage = field(default_factory=NormalizedUsage)
 
     def to_openai_dict(self) -> dict[str, Any]:
+        usage_dict: dict[str, Any] = {
+            "prompt_tokens": self.usage.prompt_tokens,
+            "completion_tokens": self.usage.completion_tokens,
+            "total_tokens": self.usage.total_tokens,
+        }
+        if self.usage.reasoning_tokens > 0:
+            usage_dict["completion_tokens_details"] = {
+                "reasoning_tokens": self.usage.reasoning_tokens
+            }
         return {
             "id": self.response_id,
             "object": "chat.completion",
             "created": self.created,
             "model": self.model,
             "choices": self.choices,
-            "usage": {
-                "prompt_tokens": self.usage.prompt_tokens,
-                "completion_tokens": self.usage.completion_tokens,
-                "total_tokens": self.usage.total_tokens,
-            },
+            "usage": usage_dict,
         }
 
 

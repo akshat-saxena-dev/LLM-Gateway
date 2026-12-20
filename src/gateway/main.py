@@ -24,6 +24,7 @@ from gateway.providers.groq import GroqProvider
 from gateway.services.circuit_breaker import CircuitBreakerRegistry
 from gateway.services.gateway_service import GatewayService
 from gateway.services.limits_service import LimitsService
+from gateway.services.model_quota import ModelQuotaLimiter
 from gateway.storage.db import create_db_pool
 from gateway.storage.redis_client import create_redis_client
 
@@ -102,11 +103,14 @@ def create_app(
                 app_settings.daily_spend_cap_global_usd
             ),
         )
+        app.state.model_quota = ModelQuotaLimiter(redis_client=app.state.redis)
         app.state.gateway_service = GatewayService(
             registry=app_registry,
             providers=created_providers,
             limits=app.state.limits,
             circuit_breakers=app.state.circuit_breakers,
+            model_quota=app.state.model_quota,
+            per_attempt_timeout_seconds=app_settings.per_attempt_timeout_seconds,
             total_timeout_seconds=app_settings.total_timeout_seconds,
             max_retries_per_provider=app_settings.max_retries_per_provider,
         )

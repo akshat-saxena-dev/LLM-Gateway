@@ -1,6 +1,11 @@
 # Model Registry — single source of truth for model IDs, pricing, limits, and capabilities.
-# Verify exact model availability and rates against your AI Studio & GroqCloud dashboards.
-# One cheap and one strong model per provider.
+#
+# Limits reflect your AI Studio & GroqCloud FREE-TIER dashboard quotas (tier: "free").
+# Prices reflect official PAID-TIER rates (USD per 1M tokens) so cost and savings metrics
+# remain meaningful when evaluating caching and routing.
+#
+# Zero-limit models (gemini-2.5-flash, gemini-2.5-pro, gemini-3.1-pro, gemini-2-flash,
+# gemini-2-flash-lite) are intentionally excluded.
 
 providers:
   gemini:
@@ -16,13 +21,46 @@ embedding:
   dimensions: 768
   version: "gemini-embedding-001:768"
   price_input_per_1m_usd: 0.15
+  limits:
+    tier: "free"
+    rpm: 100
+    rpd: 1000
+    tpm: 30000
+    tpd: null
 
 models:
-  gemini-2.5-flash:
+  # --- Gemini: cheap default ---
+  gemini-3.1-flash-lite:
     provider: "gemini"
     tier: "cheap"
+    role: "primary_cheap"
     context_window: 1048576
     max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.25
+    price_output_per_1m_usd: 1.50
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 15
+      rpd: 500
+      tpm: 250000
+      tpd: null
+    enabled: true
+
+  # --- Gemini: secondary cheap ---
+  gemini-3.5-flash-lite:
+    provider: "gemini"
+    tier: "cheap"
+    role: "secondary_cheap"
+    context_window: 1048576
+    max_output_tokens: 8192
+    default_max_tokens: 1024
     price_input_per_1m_usd: 0.30
     price_output_per_1m_usd: 2.50
     capabilities:
@@ -30,27 +68,124 @@ models:
       tools: true
       vision: true
       structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 15
+      rpd: 500
+      tpm: 250000
+      tpd: null
     enabled: true
 
-  gemini-2.5-pro:
+  # --- Gemini: strong escalation only (20 RPD free-tier limit) ---
+  # Standard rate ($1.50/$7.50) starts 2027-01-01; intro rate ($0.75/$3.75) applies until 2026-12-31.
+  gemini-3.8-flash:
     provider: "gemini"
     tier: "strong"
+    role: "escalation_only"
     context_window: 1048576
     max_output_tokens: 8192
-    price_input_per_1m_usd: 1.25
-    price_output_per_1m_usd: 10.00
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 1.50
+    price_output_per_1m_usd: 7.50
     capabilities:
       streaming: true
       tools: true
       vision: true
       structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 5
+      rpd: 20
+      tpm: 250000
+      tpd: null
     enabled: true
 
+  # --- Gemini: backup strong (20 RPD free-tier limit) ---
+  # Standard rate ($1.50/$7.50) starts 2027-01-01; intro rate ($0.75/$3.75) applies until 2026-12-31.
+  gemini-3.6-flash:
+    provider: "gemini"
+    tier: "strong"
+    role: "escalation_only"
+    context_window: 1048576
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 1.50
+    price_output_per_1m_usd: 7.50
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 5
+      rpd: 20
+      tpm: 250000
+      tpd: null
+    enabled: true
+
+  # --- Gemma 4: bulk eval ONLY (excluded from auto routing and normal fallback chains) ---
+  # Confirmed OpenAI-compatible chat completions, native system role, tools, structured output,
+  # and $0 on both AI Studio free and paid tiers.
+  gemma-4-31b-it:
+    provider: "gemini"
+    tier: "cheap"
+    role: "bulk_eval"
+    context_window: 262144
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.0
+    price_output_per_1m_usd: 0.0
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 30
+      rpd: 14400
+      tpm: 16000
+      tpd: null
+    enabled: true
+
+  gemma-4-26b-a4b-it:
+    provider: "gemini"
+    tier: "cheap"
+    role: "bulk_eval"
+    context_window: 262144
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.0
+    price_output_per_1m_usd: 0.0
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 30
+      rpd: 14400
+      tpm: 16000
+      tpd: null
+    enabled: true
+
+  # --- Groq: cheap ---
+  # Note: gpt-oss models emit reasoning tokens counted in completion_tokens.
+  # default_max_tokens=1024 ensures reasoning does not starve final content.
   openai/gpt-oss-20b:
     provider: "groq"
     tier: "cheap"
+    role: "primary_cheap"
     context_window: 131072
     max_output_tokens: 8192
+    default_max_tokens: 1024
     price_input_per_1m_usd: 0.075
     price_output_per_1m_usd: 0.30
     capabilities:
@@ -58,37 +193,115 @@ models:
       tools: true
       vision: false
       structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 10
+      rpd: 100
+      tpm: 8000
+      tpd: 200000
     enabled: true
 
+  # --- Groq: strong ---
+  # Groq Console docs list $0.33/$0.71 per 1M tokens (cached input $0.17).
+  # Third-party rate tables previously listed $0.15/$0.60. Using official Groq Console rate.
   openai/gpt-oss-120b:
     provider: "groq"
     tier: "strong"
+    role: "primary_strong"
     context_window: 131072
     max_output_tokens: 8192
-    price_input_per_1m_usd: 0.15
-    price_output_per_1m_usd: 0.60
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.33
+    price_output_per_1m_usd: 0.71
     capabilities:
       streaming: true
       tools: true
       vision: false
       structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 10
+      rpd: 100
+      tpm: 8000
+      tpd: 200000
     enabled: true
 
-# Explicit fallback ordering when a provider circuit breaker opens or fails before first token
-fallback_order:
-  gemini-2.5-flash:
-    - "openai/gpt-oss-20b"
-    - "gemini-2.5-pro"
-    - "openai/gpt-oss-120b"
-  gemini-2.5-pro:
-    - "openai/gpt-oss-120b"
-    - "gemini-2.5-flash"
-  openai/gpt-oss-20b:
-    - "gemini-2.5-flash"
-    - "openai/gpt-oss-120b"
-    - "gemini-2.5-pro"
-  openai/gpt-oss-120b:
-    - "gemini-2.5-pro"
-    - "openai/gpt-oss-20b"
+  # --- Groq: secondary strong ---
+  # Price unverified directly on console.groq.com/docs (third-party tables list $0.80/$4.00).
+  qwen/qwen3.8-27b:
+    provider: "groq"
+    tier: "strong"
+    role: "secondary_strong"
+    context_window: 131072
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.80
+    price_output_per_1m_usd: 4.00
+    capabilities:
+      streaming: true
+      tools: true
+      vision: false
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: "free"
+      rpm: 10
+      rpd: 100
+      tpm: 8000
+      tpd: 200000
+    enabled: true
 
-default_model: "gemini-2.5-flash"
+# Explicit fallback ordering using only available free-tier models.
+# Gemma (bulk_eval) models are excluded from all normal fallback chains.
+# Escalation-only 20-RPD Flash models are placed at the end of cheap chains.
+fallback_order:
+  gemini-3.1-flash-lite:
+    - "openai/gpt-oss-20b"
+    - "gemini-3.5-flash-lite"
+    - "openai/gpt-oss-120b"
+    - "gemini-3.8-flash"
+  gemini-3.5-flash-lite:
+    - "gemini-3.1-flash-lite"
+    - "openai/gpt-oss-20b"
+    - "openai/gpt-oss-120b"
+  gemini-3.8-flash:
+    - "openai/gpt-oss-120b"
+    - "gemini-3.6-flash"
+    - "qwen/qwen3.8-27b"
+    - "gemini-3.1-flash-lite"
+  gemini-3.6-flash:
+    - "openai/gpt-oss-120b"
+    - "gemini-3.8-flash"
+    - "qwen/qwen3.8-27b"
+    - "gemini-3.1-flash-lite"
+  gemma-4-31b-it:
+    - "gemma-4-26b-a4b-it"
+  gemma-4-26b-a4b-it:
+    - "gemma-4-31b-it"
+  openai/gpt-oss-20b:
+    - "gemini-3.1-flash-lite"
+    - "gemini-3.5-flash-lite"
+    - "openai/gpt-oss-120b"
+  openai/gpt-oss-120b:
+    - "gemini-3.8-flash"
+    - "qwen/qwen3.8-27b"
+    - "gemini-3.6-flash"
+    - "openai/gpt-oss-20b"
+  qwen/qwen3.8-27b:
+    - "openai/gpt-oss-120b"
+    - "gemini-3.8-flash"
+    - "gemini-3.1-flash-lite"
+
+default_model: "gemini-3.1-flash-lite"
+
+# Defaults for the Phase 4 eval CLI (chat & embedding budgets tracked separately,
+# requests scheduled per model limits, resumable across days).
+eval_defaults:
+  bulk_eval_model: "gemma-4-31b-it"
+  max_output_tokens_cap: 256
+  max_prompt_chars: 1200
+  daily_chat_call_budget: 200
+  daily_embedding_call_budget: 500
+  hard_cost_budget_usd: 0.50

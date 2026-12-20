@@ -59,7 +59,7 @@ async def test_auth_required_and_models_listed(test_settings, test_registry, fak
             r_ok = await client.get("/v1/models", headers={"Authorization": "Bearer key-alpha"})
             assert r_ok.status_code == 200
             ids = {m["id"] for m in r_ok.json()["data"]}
-            assert {"auto", "gemini-2.5-flash", "openai/gpt-oss-20b"}.issubset(ids)
+            assert {"auto", "gemini-3.1-flash-lite", "openai/gpt-oss-20b"}.issubset(ids)
 
 
 async def test_chat_completion_fallback_on_provider_failure(
@@ -87,7 +87,7 @@ async def test_chat_completion_fallback_on_provider_failure(
                 "/v1/chat/completions",
                 headers={"Authorization": "Bearer key-alpha"},
                 json={
-                    "model": "gemini-2.5-flash",
+                    "model": "gemini-3.1-flash-lite",
                     "messages": [{"role": "user", "content": "hi"}],
                 },
             )
@@ -130,7 +130,7 @@ async def test_stream_never_falls_back_after_first_token(
                 "/v1/chat/completions",
                 headers={"Authorization": "Bearer key-alpha"},
                 json={
-                    "model": "gemini-2.5-flash",
+                    "model": "gemini-3.1-flash-lite",
                     "stream": True,
                     "messages": [{"role": "user", "content": "hi"}],
                 },
@@ -157,7 +157,7 @@ async def test_payload_too_large_rejected_early(test_settings, test_registry, fa
                 "/v1/chat/completions",
                 headers={"Authorization": "Bearer key-alpha"},
                 json={
-                    "model": "gemini-2.5-flash",
+                    "model": "gemini-3.1-flash-lite",
                     "messages": [{"role": "user", "content": "x" * 10000}],
                 },
             )

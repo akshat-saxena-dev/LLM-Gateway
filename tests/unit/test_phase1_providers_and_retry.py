@@ -18,7 +18,7 @@ async def test_gemini_adapter_normalizes_chat_response() -> None:
             200,
             json={
                 "id": "chatcmpl-123",
-                "model": "gemini-2.5-flash",
+                "model": "gemini-3.1-flash-lite",
                 "created": 1700000001,
                 "choices": [
                     {
@@ -35,7 +35,7 @@ async def test_gemini_adapter_normalizes_chat_response() -> None:
     provider = GeminiProvider(api_key="test-gemini", client=client)
     result = await provider.chat_completion(
         {"messages": [{"role": "user", "content": "Capital of France?"}]},
-        model="gemini-2.5-flash",
+        model="gemini-3.1-flash-lite",
     )
     await client.aclose()
 
@@ -103,7 +103,7 @@ def test_parse_retry_after() -> None:
 async def test_stream_adapter_parses_sse_and_detects_malformed_json() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         chunk = (
-            '{"id":"1","model":"gemini-2.5-flash","created":1,'
+            '{"id":"1","model":"gemini-3.1-flash-lite","created":1,'
             '"choices":[{"index":0,"delta":{"content":"a"}}]}'
         )
         body = f"data: {chunk}\n\ndata: {{not-json}}\n\n"
@@ -116,7 +116,7 @@ async def test_stream_adapter_parses_sse_and_detects_malformed_json() -> None:
     with pytest.raises(ProviderError) as exc_info:
         async for chunk in provider.stream_chat_completion(
             {"messages": [{"role": "user", "content": "hi"}]},
-            model="gemini-2.5-flash",
+            model="gemini-3.1-flash-lite",
         ):
             chunks.append(chunk)
     await client.aclose()
