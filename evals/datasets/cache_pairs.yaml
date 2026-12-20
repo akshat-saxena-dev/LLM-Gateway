@@ -1,13 +1,58 @@
-meta:
-  note: '156 balanced pairs (52 paraphrase, 52 near_miss, 52 opposite). All pairs
-    currently marked source: author because outbound PAWS/QQP download was not performed.
-    Add third_party pairs directly to this list with source: third_party, dataset
-    name, license, and sampled row index.'
-  total_pairs: 156
-  counts:
-    paraphrase: 52
-    near_miss: 52
-    opposite: 52
+third_party_provenance:
+  dataset: google-research-datasets/paws
+  config: labeled_final
+  split: test
+  seed: 42
+  pool_size: 400
+  sampled_count: 40
+  sampled_row_indices:
+  - 1
+  - 11
+  - 13
+  - 16
+  - 21
+  - 62
+  - 63
+  - 64
+  - 70
+  - 78
+  - 80
+  - 88
+  - 95
+  - 117
+  - 143
+  - 146
+  - 152
+  - 159
+  - 175
+  - 179
+  - 180
+  - 187
+  - 235
+  - 246
+  - 256
+  - 260
+  - 286
+  - 306
+  - 310
+  - 312
+  - 318
+  - 324
+  - 345
+  - 346
+  - 354
+  - 367
+  - 368
+  - 371
+  - 393
+  - 398
+  dataset_card_url: https://huggingface.co/datasets/google-research-datasets/paws/raw/main/README.md
+  license_excerpt: '### Licensing Information The dataset may be freely used for any purpose, although
+    acknowledgement of Google LLC ("Google") as the data source would be appreciated. The dataset is provided
+    "AS IS" without any warranty, express or implied. Google disclaims all liability for any damages,
+    direct or indirect, resulting from the use of the dataset.'
+  distribution_note: PAWS contains longer Wikipedia sentences with adversarial word swaps; binary label=0
+    pairs are labeled near_miss (never opposite).
 pairs:
 - id: cp001
   text_a: What is the capital of Japan?
@@ -945,3 +990,303 @@ pairs:
   label: opposite
   source: author
   rationale: negation
+- id: paws_p01
+  text_a: The episode was written by Kirker Butler , and directed by Ron Rubio .
+  text_b: The episode was directed by Ron Rubio and wrote by Kirker Butler .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=371 label=1
+- id: paws_p02
+  text_a: When he died in 1719 , his eldest son , also called Joseph , followed initially Joseph Truman
+    .
+  text_b: When he died in 1719 , his eldest son , also called Joseph , initially succeeded Joseph Truman
+    .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=80 label=1
+- id: paws_p03
+  text_a: The Sunset Sunset Road comes from right and becomes Briscoe Mountain Road .
+  text_b: Sunset Road comes in from the right and becomes Briscoe Mountain Road .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=13 label=1
+- id: paws_p04
+  text_a: A short double track was also built between Langensteinbach and the newly created Schießhüttenäcker
+    railway station in 2011 .
+  text_b: In 2011 , a short double track section was also created between Langensteinbach and the newly
+    built station of Schießhüttenäcker .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=175 label=1
+- id: paws_p05
+  text_a: He grew up in Greater London and finally lived in Surbiton with his parents , then in Surrey
+    , now in Sussex .
+  text_b: He grew up in Greater London and eventually lived with his parents in Surbiton , then in Surrey
+    , now in Sussex .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=159 label=1
+- id: paws_p06
+  text_a: Suzanne Ashworth ( also Dick ) is a fictional figure from the British Channel 4 - soap opera
+    `` Hollyoaks '' , played by Suzanne Hall .
+  text_b: Dick ( also Suzanne Ashworth ) is a fictional character from the British Channel 4 soap opera
+    , `` Hollyoaks '' , played by Suzanne Hall .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=146 label=1
+- id: paws_p07
+  text_a: He attended the Liceo Classico in Germany before studying chemistry at the University of Munich
+    in L 'Aquila .
+  text_b: He attended the liceo classico in Germany before studying chemistry at the University of Munich
+    in L'Aquila .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=95 label=1
+- id: paws_p08
+  text_a: The private Catholic schools are Fort Meigs , Frank , Toth and Woodland Elementary Schools ,
+    which make up the primary public school , Saint Rose , the fifth .
+  text_b: The private Catholic schools are Fort Meigs , Frank , Toth and Woodland Elementary Schools ,
+    with the primary public school , Saint Rose , making up the fifth .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=70 label=1
+- id: paws_p09
+  text_a: The area has 13 primary schools and more than thirty public secondary schools three village
+    polytechnics , all run by the government .
+  text_b: The area has 13 primary schools and more than thirty public secondary schools three village
+    Polytechnics , all led by the government .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=393 label=1
+- id: paws_p10
+  text_a: William Duell was played by McNair in the play and film `` 1776 '' .
+  text_b: William Duell was played in the play and movie `` 1776 '' by McNair .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=324 label=1
+- id: paws_p11
+  text_a: The construction of the PRL began with the Chatswood section to Epping , which began in November
+    2002 .
+  text_b: The construction of the PRL began with the section Chatswood to Epping , which began in November
+    2002 .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=63 label=1
+- id: paws_p12
+  text_a: He was the son of Emma Jane Dennis and George Bentley .
+  text_b: He was the son of Emma Jane Dennis and of George Bentley .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=345 label=1
+- id: paws_p13
+  text_a: The tree typically grows to a height of with rough bark that is black on the trunk .
+  text_b: The tree generally grows to a height of rough bark that is black on the trunk .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=256 label=1
+- id: paws_p14
+  text_a: Netanya is located on the Israeli Mediterranean Coastal Plain , the historic land bridge between
+    Europe , Africa , and Asia .
+  text_b: Netanya is located on the Israeli Mediterranean coast , the historic land bridge between Europe
+    , Africa and Asia .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=21 label=1
+- id: paws_p15
+  text_a: Mr. Thuso Nokwanda Mbedu was born in Pietermaritzburg as Thuso Mbebu .
+  text_b: Thuso Nokwanda Mbedu was born Thuso Mbebu in Pietermaritzburg .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=16 label=1
+- id: paws_p16
+  text_a: Evariste Baizeau ( June 3 , 1821 - Nantes , February 6 , 1910 ) was a French military physician
+    .
+  text_b: Anacharsis Evariste Baizeau ( 3 June 1821 , Paris -- 6 February 1910 , Nantes ) was a French
+    military physician .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=64 label=1
+- id: paws_p17
+  text_a: Kurt Treu ( 15 September 1928 in Vienna , Austria -- 6 June 1991 in Karja , Saare County , Estonia
+    ) , was a German classical Philologist .
+  text_b: Kurt Treu ( 15 September 1928 in Vienna , Austria -- June 6 , 1991 in Karja , Saare County ,
+    Estonia ) was a classical German philologist .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=143 label=1
+- id: paws_p18
+  text_a: In 2002 Global Exchange was awarded the Domestic Human Rights Award by CRLA , and international
+    NGO based in San Francisco .
+  text_b: In 2002 , the Global Exchange was awarded the Domestic Human Rights Award by CRLA and the international
+    NGO based in San Francisco .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=152 label=1
+- id: paws_p19
+  text_a: For ideal gases , the molar volume is given by the ideal gas equation , which is good approximation
+    for many common gases at standard temperature and pressure .
+  text_b: For ideal gases , the molar volume is given by the ideal gas equation ; this is a good approximation
+    for many common gases at standard temperature and pressure .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=306 label=1
+- id: paws_p20
+  text_a: Henri Dobler was born in 1863 in Marseille . His parents sold silk and textiles in Switzerland
+    .
+  text_b: Henri Dobler was born in Marseille in 1863 , and his parents sold silk and textiles in Switzerland
+    .
+  label: paraphrase
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=354 label=1
+- id: paws_n01
+  text_a: He appeared as General Tao in the Amazon - Show `` The Man at the High Castle '' , and as Onoda
+    in AMC `` Hell On Wheels '' .
+  text_b: He appeared as General Onoda in the Amazon - Show `` The Man in High Castle '' and as Tao on
+    AMCs '' Hell On Wheels '' .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=11 label=0
+- id: paws_n02
+  text_a: Eupithecia mandschurica is a moth in the Geometridae family , which is found in Japan ( Amur
+    ) and Russia .
+  text_b: Eupithecia mandschurica is a moth in the family Geometridae . It is found in Russia ( Amur )
+    and Japan .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=246 label=0
+- id: paws_n03
+  text_a: This created a spacious atrium on the Washington St. side of the building , modernized much
+    of the building infrastructure , and added new computers .
+  text_b: This created a new atrium on the Washington St. side of the building , modernized much of the
+    building 's infrastructure and added spacious computers .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=78 label=0
+- id: paws_n04
+  text_a: He made 11 war patrols , completed 12 attacks , sunk 2 enemy transports and a lighter .
+  text_b: He completed 11 war patrols , made 12 attacks , sunk 2 enemy transports and a lighter .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=318 label=0
+- id: paws_n05
+  text_a: The Australian PBYs were transferred to Ceylon , and the surviving Dorniers were sold to the
+    Australian government .
+  text_b: The PBYs in Ceylon were sold to Australia , and the surviving Dorniers were transferred to the
+    Australian government .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=286 label=0
+- id: paws_n06
+  text_a: Romuald , however , destroyed part of the Roman army at Forino , between Avellino and Salerno
+    , and destroyed it .
+  text_b: However , Romuald destroyed part of the Roman army at Forino , between Avellino and Salerno
+    , and intercepted it .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=312 label=0
+- id: paws_n07
+  text_a: He was fellow of the Royal Colonial Institute , the Royal Statistical Society and the Royal
+    Geographic Society ( RGS ) .
+  text_b: He was a fellow of the Royal Colonial Institute , the Royal Geographic Society , and the Royal
+    Statistical Society ( RGS ) .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=235 label=0
+- id: paws_n08
+  text_a: To get there , take the Marine Drive from the Lions Gate Bridge to the West , past Lighthouse
+    Park to Horseshoe Bay , and then continue to the 7100 Marine Drive block .
+  text_b: To get there , take Marine Drive west from the Lions Gate Bridge past Horseshoe Bay to Lighthouse
+    Park and then continue on to 7100 Block Marine Drive .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=179 label=0
+- id: paws_n09
+  text_a: Positive real when , Here the zeta function is Hurwitz zeta function and Beta is a valid number
+    .
+  text_b: Here is the Zeta function Hurwitz - Zeta - function and beta is a valid number .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=88 label=0
+- id: paws_n10
+  text_a: In addition to natural insemination by rams , artificial insemination and embryo transfers in
+    sheep breeding programmes have been in use in Australia and New Zealand for many years .
+  text_b: In addition to artificial insemination by rams , natural insemination and embryo transfers in
+    sheep farming programs have been used in Australia and New Zealand for many years .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=187 label=0
+- id: paws_n11
+  text_a: The school was taken over in the 1960s by Patrick Kilroy , and his son Charles Kilroy took over
+    the management of Kilroy 's College in 1999 .
+  text_b: The school was taken over by Charles Kilroy in the 1960s . His son Patrick Kilroy took over
+    running of Kilroy 's College in 1999 .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=260 label=0
+- id: paws_n12
+  text_a: The caves are from Bhubaneshwar in Odisha and Hydrabad , both via National Highway 5 .
+  text_b: The caves are from Odisha in Bhubaneshwar and from Hydrabad , both via National Highway 5 .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=117 label=0
+- id: paws_n13
+  text_a: It is the only epithelial tissue that is not lymphatic ( i.e . completely lacking blood and
+    avascular vessels ) .
+  text_b: It is the only epithelial tissue that is not avascular ( i.e. , completely missing blood and
+    lymphatic vessels ) .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=368 label=0
+- id: paws_n14
+  text_a: The Potez X was a French colonial transport aircraft of the 1920s designed and built by Potez
+    .
+  text_b: The Potez X was a colonial French transport aircraft of the 1920s , designed and built by Potez
+    .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=398 label=0
+- id: paws_n15
+  text_a: His father emigrated to Missouri in 1868 but returned when his wife became ill and before the
+    rest of the family could also go to America .
+  text_b: His father emigrated to America in 1868 , but returned when his wife became ill and before the
+    rest of the family could go to Missouri .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=1 label=0
+- id: paws_n16
+  text_a: 'This is a list of international sporting events in the Greater Manila Area in the Philippines
+    :'
+  text_b: 'This is a list of international sporting events in the Greater Manila Area in the Philippines
+    :'
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=346 label=0
+- id: paws_n17
+  text_a: Warwick Brown ( born in Sydney , 24 December 1949 ) is a former racing driver from Australia
+    .
+  text_b: Warwick Brown ( born December 24 , 1949 in Australia ) is a former racing driver in Sydney .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=367 label=0
+- id: paws_n18
+  text_a: For the first time in league history , Gary Gait of Rochester played against his twin brother
+    Paul Gait of Philadelphia .
+  text_b: For the first time in the history of the league , Paul Gait from Rochester played against his
+    twin brother Gary Gait of Philadelphia .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=62 label=0
+- id: paws_n19
+  text_a: This species is distributed in the Indian Ocean along South Africa and in the Pacific Ocean
+    along Hawaii and Tahiti .
+  text_b: This species is spread along Hawaii and the Indian Ocean along South Africa and Tahiti in the
+    Pacific Ocean .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=310 label=0
+- id: paws_n20
+  text_a: He was joint secretary in 1753 and became secretary in 1758 , remaining until May 1776 .
+  text_b: He became joint secretary in 1753 and was secretary in 1758 and remained until May 1776 .
+  label: near_miss
+  source: third_party
+  rationale: PAWS labeled_final/test row_idx=180 label=0

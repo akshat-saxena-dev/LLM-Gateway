@@ -35,4 +35,4 @@ def require_api_key_hash(
     token = extract_bearer_token(authorization)
     if not token or not verify_api_key(token, settings.parsed_gateway_keys()):
         raise AuthenticationError()
-    return hash_api_key(token, settings.api_key_hash_secret)
+    return hash_api_key(token, settings.usage_hmac_secret)

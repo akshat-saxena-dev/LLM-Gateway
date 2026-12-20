@@ -81,4 +81,6 @@ Run dry-run projections (zero API calls, worst-case 3 attempts/request vs 80% RP
 ```
 - **Recommended two-day live split**: Day 1 `strong_only,cache_only`; Day 2 `router_only,cache_router` (note cross-day latency confound).
 - All eval costs are labeled **notional list-price estimate**.
-- **Sample-size caveat**: with `104` negative pairs (`52 near_miss + 52 opposite`), even `0` false hits yields a Wilson 95% upper bound of **`~3.5%`**, so a `1%` false-hit target cannot be validated on this set alone.
+- **Sample-size caveat**: with `104` negative pairs (`52 near_miss + 52 opposite`) in the author set, even `0` false hits yields a Wilson 95% upper bound of **`~3.5%`**, so a `1%` false-hit target cannot be validated on this set alone.
+- **Third-party PAWS caveat**: the 40 sampled PAWS pairs (`google-research-datasets/paws`, `labeled_final/test`, seed 42) are long Wikipedia statements with adversarial word swaps rather than typical short user queries, so third-party results may not transfer directly, and `n=40` yields wide confidence intervals.
+- **Phase 3 bug fixed in Phase 4**: explicit-model fallback (`idx > 0`) to `escalation_only` models (`gemini-3.6-flash` / `gemini-3.8-flash`) previously bypassed `reserve_escalation_slot`. Fixed in `src/gateway/services/gateway_service.py` so explicit fallback enforces the shared daily Redis escalation cap (`test_explicit_model_fallback_enforces_escalation_cap`).

@@ -265,5 +265,8 @@ async def test_sentinel_never_leaks_in_logs_or_headers(
             assert r.status_code == 200
             for k, v in r.headers.items():
                 assert sentinel not in k and sentinel not in v
+            from gateway.core.logging import stop_logging
+
+            stop_logging()
             out = capsys.readouterr().out
             assert sentinel not in out

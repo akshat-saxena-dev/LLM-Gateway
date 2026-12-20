@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
+import secrets
 from pathlib import Path
 from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class ProviderConfig(BaseModel):
@@ -163,7 +167,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", repr=False)
     groq_api_key: str = Field(default="", repr=False)
     gateway_api_keys: str = Field(default="", repr=False)
-    api_key_hash_secret: str = Field(default="dev-insecure-change-me", repr=False)
+    api_key_hash_secret: str = Field(default="", repr=False)
+    usage_hmac_secret: str = Field(default="", repr=False)
     database_url: str = Field(default="", repr=False)
     redis_url: str = Field(default="redis://localhost:6379/0")
 
@@ -216,6 +221,22 @@ class Settings(BaseSettings):
     @classmethod
     def _uppercase_log_level(cls, value: str) -> str:
         return value.upper()
+
+    @model_validator(mode="after")
+    def _init_ephemeral_hmac_secrets(self) -> Settings:
+        if not self.usage_hmac_secret:
+            self.usage_hmac_secret = secrets.token_hex(32)
+            logger.warning(
+                "usage_hmac_secret_unset_using_ephemeral",
+                extra={"env_var": "USAGE_HMAC_SECRET"},
+            )
+        if not self.api_key_hash_secret:
+            self.api_key_hash_secret = secrets.token_hex(32)
+            logger.warning(
+                "api_key_hash_secret_unset_using_ephemeral",
+                extra={"env_var": "API_KEY_HASH_SECRET"},
+            )
+        return self
 
     def parsed_gateway_keys(self) -> tuple[str, ...]:
         """Parse comma-separated gateway API keys into a tuple of non-empty tokens."""

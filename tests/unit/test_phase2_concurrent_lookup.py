@@ -256,5 +256,8 @@ async def test_wait_mode_awaits_semantic_lookup_and_never_calls_upstream_on_hit(
             assert r.status_code == 200
             assert r.headers["x-cache-status"] == "semantic_hit"
             assert len(gemini.calls) == 0  # wait mode did NOT call upstream!
+            from gateway.core.logging import stop_logging
+
+            stop_logging()
             out = capsys.readouterr().out
             assert '"semantic_lookup_mode": "wait"' in out

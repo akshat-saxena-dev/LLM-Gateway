@@ -290,3 +290,128 @@ async def test_exactly_one_usage_record_on_mid_stream_disconnect(
     assert len(sink.records) == 1
     assert sink.records[0].request_id
     assert sink.records[0].cache_status == "bypass"
+
+
+def test_usage_hmac_secret_ephemeral_when_unset_and_warns_without_leaking(caplog) -> None:
+    from gateway.core.config import Settings
+
+    with caplog.at_level(logging.WARNING):
+        s1 = Settings(usage_hmac_secret="", api_key_hash_secret="", _env_file=None)
+        s2 = Settings(usage_hmac_secret="", api_key_hash_secret="", _env_file=None)
+    assert s1.usage_hmac_secret
+    assert s2.usage_hmac_secret
+    assert s1.usage_hmac_secret != s2.usage_hmac_secret
+    assert "usage_hmac_secret_unset_using_ephemeral" in caplog.text
+    assert s1.usage_hmac_secret not in caplog.text
+    assert s2.usage_hmac_secret not in caplog.text
+
+
+async def test_exactly_one_usage_record_on_race_cancelled_upstream_and_exception(
+    test_settings, fake_redis
+) -> None:
+    from gateway.cache.base import SemanticHit
+    from gateway.core.errors import ProviderError
+
+    registry = load_models_registry("config/models.yaml")
+    sink = _ListSink()
+    usage = UsageService(sink, max_queue_size=20, batch_size=1)
+
+    class _DummyExact(RedisExactCache):
+        def __init__(self):
+            super().__init__(None)
+
+        async def get(self, key: CacheLookupKey):
+            return None
+
+        async def set(self, key: CacheLookupKey, response_json):
+            return None
+
+    class _FastHitSemantic:
+        async def lookup(self, key):
+            await asyncio.sleep(0.01)
+            return SemanticHit(
+                response_json={
+                    "id": "chatcmpl-sem",
+                    "object": "chat.completion",
+                    "created": 1700000000,
+                    "model": "gemini-3.1-flash-lite",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": "cached"},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 5, "completion_tokens": 1, "total_tokens": 6},
+                },
+                served_model="gemini-3.1-flash-lite",
+                similarity=0.98,
+                embedding_tokens=10,
+            ), 10
+
+        async def store(self, *args, **kwargs):
+            return None
+
+        def schedule_store(self, *args, **kwargs):
+            return None
+
+        async def drain_tasks(self, timeout_seconds=2.0):
+            return None
+
+    async def _slow_ok(_payload, _model):
+        await asyncio.sleep(1.0)
+        raise AssertionError("should have been cancelled")
+
+    gemini = MockProvider("gemini")
+    gemini.chat_handler = _slow_ok
+    test_settings.semantic_lookup_mode = "race"
+
+    app = create_app(
+        settings=test_settings,
+        registry=registry,
+        providers={"gemini": gemini, "groq": MockProvider("groq")},
+        redis_client=fake_redis,
+        db_pool=MockDBPool(),
+        exact_cache=_DummyExact(),
+        semantic_cache=_FastHitSemantic(),
+        usage_service=usage,
+        manage_external_resources=False,
+    )
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            r1 = await client.post(
+                "/v1/chat/completions",
+                headers={"Authorization": "Bearer key-alpha"},
+                json={
+                    "model": "gemini-3.1-flash-lite",
+                    "messages": [{"role": "user", "content": "Q"}],
+                },
+            )
+            assert r1.status_code == 200
+            assert r1.headers["x-cache-status"] == "semantic_hit"
+
+            async def _boom(_payload, _model):
+                raise ProviderError(
+                    "bad request", provider="groq", status_code=400, retryable=False
+                )
+
+            app.state.providers["groq"].chat_handler = _boom
+            app.state.providers["gemini"].chat_handler = _boom
+            r2 = await client.post(
+                "/v1/chat/completions",
+                headers={"Authorization": "Bearer key-alpha", "x-cache": "bypass"},
+                json={
+                    "model": "openai/gpt-oss-20b",
+                    "messages": [{"role": "user", "content": "Q2"}],
+                },
+            )
+            assert r2.status_code == 400
+        await asyncio.sleep(0.15)
+
+    assert len(sink.records) == 2
+    assert sink.records[0].cache_status == "semantic_hit"
+    assert sink.records[1].status_code == 400
+    assert sink.records[1].error_type is not None

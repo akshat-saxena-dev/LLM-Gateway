@@ -664,11 +664,12 @@ class GatewayService:
                                     exhausted_retry_afters.append(cooldown_ttl)
                                     continue
 
-                            # Amendment 1: Atomic shared daily cap for Gemini 3.x Flash escalation.
+                            # Amendment 1 & 2: Atomic shared daily cap for Gemini 3.x Flash
+                            # escalation (applies to auto AND explicit-model fallback, idx > 0).
                             # If denied, skip without counting an attempt!
                             if (
                                 model_cfg.escalation_only
-                                and decision.strategy != RouteStrategy.EXPLICIT
+                                and (decision.strategy != RouteStrategy.EXPLICIT or idx > 0)
                                 and self._model_quota is not None
                             ):
                                 esc_ok = await self._model_quota.reserve_escalation_slot(
@@ -871,6 +872,15 @@ class GatewayService:
                                     "latency_ms": latency_ms,
                                 },
                             )
+                            usage_ctx.update(
+                                served_model=sem_hit.served_model,
+                                provider="cache",
+                                cache_status="semantic_hit",
+                                similarity=sem_hit.similarity,
+                                embedding_tokens=embed_tokens_spent,
+                                cost_usd=embed_cost,
+                                status_code=200,
+                            )
                             return ProxyResponse(
                                 result=res,
                                 provider="cache",
@@ -927,6 +937,15 @@ class GatewayService:
                                         "cost_usd": round(embed_cost, 8),
                                         "latency_ms": latency_ms,
                                     },
+                                )
+                                usage_ctx.update(
+                                    served_model=sem_hit.served_model,
+                                    provider="cache",
+                                    cache_status="semantic_hit",
+                                    similarity=sem_hit.similarity,
+                                    embedding_tokens=embed_tokens_spent,
+                                    cost_usd=embed_cost,
+                                    status_code=200,
                                 )
                                 return ProxyResponse(
                                     result=res,

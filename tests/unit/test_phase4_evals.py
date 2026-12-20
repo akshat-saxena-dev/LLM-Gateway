@@ -112,9 +112,10 @@ def test_eval_budget_cap_projection_worst_case_and_refusal() -> None:
         ["strong_only", "cache_only", "router_only", "cache_router"],
         registry,
         max_attempts=3,
+        reserve_existing_rpd=10,
     )
     assert proj_all["max_attempts_per_request"] == 3
-    # With 3 worst-case attempts/request across 4 configs, 120b exceeds 80% RPD cap -> refused!
+    # With reserve_existing_rpd=10, 120b safe cap drops to 70 < 76 -> refused!
     assert proj_all["over_budget"] is True
     assert json.dumps(proj_all)
 
@@ -141,3 +142,170 @@ def test_eval_dry_run_makes_zero_provider_calls(monkeypatch, capsys) -> None:
     assert "models" in parsed
     assert "embedding" in parsed
     assert "over_budget" in parsed
+
+
+def test_projection_caps_escalation_only_at_escalation_cap() -> None:
+    registry = load_models_registry("config/models.yaml")
+    raw_prompts = Path("evals/datasets/eval_prompts.yaml").read_text(encoding="utf-8")
+    prompts = yaml.safe_load(raw_prompts)["prompts"]
+    proj = compute_worst_case_projection(
+        prompts,
+        ["strong_only", "cache_only"],
+        registry,
+        max_attempts=3,
+        escalation_cap=3,
+    )
+    assert proj["models"]["gemini-3.8-flash"]["projected_worst_case_calls"] == 3
+    assert proj["models"]["gemini-3.8-flash"]["escalation_capped"] is True
+    assert proj["over_budget"] is False
+
+
+async def test_explicit_model_fallback_enforces_escalation_cap(test_settings, fake_redis) -> None:
+    from conftest import MockDBPool, MockProvider
+    from gateway.core.errors import ProviderError
+    from gateway.main import create_app
+
+    test_settings.escalation_flash_daily_cap = 0
+    registry = load_models_registry("config/models.yaml")
+    groq = MockProvider("groq")
+    gemini = MockProvider("gemini")
+
+    async def fail_groq(_payload, _model):
+        raise ProviderError("down", provider="groq", status_code=503, retryable=True)
+
+    groq.chat_handler = fail_groq
+    app = create_app(
+        settings=test_settings,
+        registry=registry,
+        providers={"groq": groq, "gemini": gemini},
+        redis_client=fake_redis,
+        db_pool=MockDBPool(),
+        manage_external_resources=False,
+    )
+    async with app.router.lifespan_context(app):
+        async with __import__("httpx").AsyncClient(
+            transport=__import__("httpx").ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as client:
+            r = await client.post(
+                "/v1/chat/completions",
+                headers={"Authorization": "Bearer key-alpha"},
+                json={
+                    "model": "openai/gpt-oss-120b",
+                    "messages": [{"role": "user", "content": "Hi"}],
+                },
+            )
+    # Both groq models failed and escalation_flash_daily_cap=0 blocked gemini-3.8-flash -> 503
+    assert r.status_code == 503
+    called_models = [m for m, _ in gemini.calls]
+    assert "gemini-3.8-flash" not in called_models
+
+
+def test_strong_only_purity_and_paired_unique_analysis() -> None:
+    from evals.cli import _summarize_records
+
+    recs = [
+        {
+            "config": "strong_only",
+            "item_id": "q01",
+            "item_kind": "original",
+            "status_code": 200,
+            "check_passed": True,
+            "fallback_served": False,
+            "finish_reason": "stop",
+            "latency_ms": 100,
+            "cache_status": "bypass",
+        },
+        {
+            "config": "strong_only",
+            "item_id": "q02",
+            "item_kind": "original",
+            "status_code": 200,
+            "check_passed": False,
+            "fallback_served": True,
+            "finish_reason": "stop",
+            "latency_ms": 120,
+            "cache_status": "bypass",
+        },
+    ]
+    summary = _summarize_records(recs)
+    s = summary["strong_only"]
+    assert s["fallback_served_count"] == 1
+    assert s["check_pass_rate"] == 0.5
+    assert s["check_pass_rate_pure"] == 1.0
+    assert summary["paired_unique_originals"]["q01"]["strong_only"] is True
+    assert summary["paired_unique_originals"]["q02"]["strong_only"] is False
+
+
+def test_model_pacer_tpm_counts_reasoning_tokens() -> None:
+    from evals.cli import ModelPacer
+
+    pacer = ModelPacer(rpm_limit=10, tpm_limit=1000)
+    assert pacer.wait_seconds(estimated_tokens=500, now=0.0) == 0.0
+    pacer.record(total_tokens=400, reasoning_tokens=700, now=1.0)
+    wait = pacer.wait_seconds(estimated_tokens=500, now=5.0)
+    assert wait > 50.0
+
+
+def test_eval_cli_hard_caps_refuse_before_live_run(monkeypatch, capsys) -> None:
+    import sys
+
+    from evals import cli as eval_cli
+
+    async def _forbidden_live(**kwargs):
+        raise AssertionError("live runner must never be called when hard cap exceeded")
+
+    monkeypatch.setattr(eval_cli, "_run_live", _forbidden_live)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evals.cli",
+            "--configs",
+            "strong_only",
+            "--max-chat-calls",
+            "5",
+            "--max-model-calls",
+            "5",
+            "--max-embedding-calls",
+            "0",
+            "--max-estimated-spend-usd",
+            "0.0001",
+        ],
+    )
+    rc = eval_cli.main()
+    out = capsys.readouterr().out
+    assert rc == 2
+    assert "REFUSED:" in out
+
+
+def test_threshold_sweep_reports_author_and_third_party_separately() -> None:
+    pairs = [
+        {
+            "id": "a1",
+            "text_a": "What is the capital of Japan?",
+            "text_b": "Which city is the capital of Japan?",
+            "label": "paraphrase",
+            "source": "author",
+            "rationale": "ok",
+        },
+        {
+            "id": "t1",
+            "text_a": "Alice saw Bob yesterday.",
+            "text_b": "Bob saw Alice yesterday.",
+            "label": "near_miss",
+            "source": "third_party",
+            "rationale": "swap",
+        },
+    ]
+    vectors = {
+        "What is the capital of Japan?": [1.0, 0.0],
+        "Which city is the capital of Japan?": [0.9, 0.4359],
+        "Alice saw Bob yesterday.": [1.0, 0.0],
+        "Bob saw Alice yesterday.": [0.95, 0.3122],
+    }
+    res = sweep_thresholds(pairs, vectors, thresholds=[0.85])
+    assert res["n_author"] == 1
+    assert res["n_third_party"] == 1
+    assert len(res["author"]) == 1
+    assert len(res["third_party"]) == 1
