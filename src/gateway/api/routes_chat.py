@@ -44,18 +44,35 @@ async def chat_completions(
             request_id=request_id,
             x_cache_header=x_cache,
         )
+        fallback_used = (
+            proxy_resp.route_reason == "fallback"
+            or (
+                proxy_resp.route_strategy == "explicit"
+                and proxy_resp.result.model != body.model
+                and proxy_resp.provider != "cache"
+            )
+        )
         headers = {
             "X-Model-Requested": body.model,
             "X-Model-Served": proxy_resp.result.model,
             "X-Model-Used": proxy_resp.result.model,
             "X-Provider-Used": proxy_resp.provider,
+            "X-Route-Strategy": proxy_resp.route_strategy,
             "X-Route-Reason": proxy_resp.route_reason,
-            "X-Fallback-Used": "true" if proxy_resp.route_reason == "fallback" else "false",
+            "X-Fallback-Used": "true" if fallback_used else "false",
             "X-Cache-Status": proxy_resp.cache_status,
         }
         if proxy_resp.cache_similarity is not None:
             headers["X-Cache-Similarity"] = f"{proxy_resp.cache_similarity:.4f}"
         return JSONResponse(content=proxy_resp.result.to_openai_dict(), headers=headers)
+
+    decision = await gateway.route_request(
+        payload=payload,
+        requested_model=body.model,
+        api_key_hash=api_key_hash,
+        request_id=request_id,
+        streaming=True,
+    )
 
     async def event_stream() -> AsyncIterator[str]:
         try:
@@ -65,6 +82,7 @@ async def chat_completions(
                 api_key_hash=api_key_hash,
                 request_id=request_id,
                 is_disconnected=request.is_disconnected,
+                decision=decision,
             ):
                 yield _format_sse(chunk.to_openai_dict())
             yield _format_sse("[DONE]")
@@ -79,6 +97,11 @@ async def chat_completions(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
+            "X-Model-Requested": body.model,
+            "X-Model-Served": decision.chosen_model,
+            "X-Route-Strategy": decision.strategy.value,
+            "X-Route-Reason": decision.reason.value,
+            "X-Fallback-Used": "false",
             "X-Cache-Status": "bypass",
         },
     )

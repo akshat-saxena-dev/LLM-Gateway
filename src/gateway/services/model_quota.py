@@ -108,6 +108,28 @@ return 1
 _MINUTE_TTL_SECONDS = 120
 _DAY_TTL_SECONDS = 48 * 3600
 
+# Atomic shared daily Gemini 3.x Flash escalation cap Lua script.
+# KEYS[1] = gw:escalation:gemini_flash:{YYYY-MM-DD}
+# ARGV[1] = daily_cap (int >= 0)
+# ARGV[2] = ttl_seconds
+# Returns: 1 (reserved), 0 (cap reached)
+RESERVE_ESCALATION_CAP_LUA = """
+local cap = tonumber(ARGV[1])
+local ttl = tonumber(ARGV[2])
+if cap <= 0 then
+    return 0
+end
+local cur = tonumber(redis.call('GET', KEYS[1]) or '0')
+if cur >= cap then
+    return 0
+end
+local next_val = redis.call('INCR', KEYS[1])
+if next_val == 1 then
+    redis.call('EXPIRE', KEYS[1], ttl)
+end
+return 1
+"""
+
 _CODE_TO_REASON = {
     -1: "rpm_exhausted",
     -2: "rpd_exhausted",
@@ -322,3 +344,71 @@ class ModelQuotaLimiter:
         except Exception:
             logger.warning("model_cooldown_get_failed", extra={"model": model_id}, exc_info=True)
             return 0
+
+    @staticmethod
+    def escalation_cap_key(day_bucket: str) -> str:
+        """Shared daily escalation cap key across gemini-3.6-flash and gemini-3.8-flash."""
+        return f"gw:escalation:gemini_flash:{day_bucket}"
+
+    async def reserve_escalation_slot(self, daily_cap: int) -> bool:
+        """Atomically reserve one slot from the shared daily Gemini 3.x Flash escalation cap.
+
+        Uses the same UTC day boundary as Phase 1 RPD limits.
+        """
+        if daily_cap <= 0:
+            return False
+        if self._redis is None:
+            return True
+        key = self.escalation_cap_key(self._day_bucket(time.time()))
+        try:
+            allowed = int(
+                await self._redis.eval(
+                    RESERVE_ESCALATION_CAP_LUA,
+                    1,
+                    key,
+                    str(int(daily_cap)),
+                    str(_DAY_TTL_SECONDS),
+                )
+            )
+            return allowed == 1
+        except Exception:
+            logger.warning("escalation_cap_redis_error", exc_info=True)
+            return False
+
+    async def read_headroom_snapshot(
+        self,
+        model_ids: list[str],
+    ) -> dict[str, dict[str, int]]:
+        """Read-only pipelined Redis snapshot for routing filters (ONE round trip).
+
+        Never mutates or reserves any quota counter. Returns empty dict on Redis error
+        so routing fails open (the real atomic limiter still enforces at attempt time).
+        """
+        if self._redis is None or not model_ids:
+            return {}
+        now = time.time()
+        minute_bucket = int(now // 60)
+        day_bucket = self._day_bucket(now)
+        try:
+            pipe = self._redis.pipeline(transaction=False)
+            for m_id in model_ids:
+                k_rpm, k_rpd, k_tpm, k_tpd = model_quota_keys(m_id, minute_bucket, day_bucket)
+                pipe.mget(k_rpm, k_rpd, k_tpm, k_tpd)
+                pipe.ttl(self.cooldown_key(m_id))
+            results = await pipe.execute()
+        except Exception:
+            logger.warning("routing_headroom_redis_error_fail_open", exc_info=True)
+            return {}
+
+        snapshot: dict[str, dict[str, int]] = {}
+        for i, m_id in enumerate(model_ids):
+            counts = results[i * 2] or [None, None, None, None]
+            cd_ttl = int(results[i * 2 + 1] or -2)
+            snapshot[m_id] = {
+                "rpm": int(counts[0] or 0),
+                "rpd": int(counts[1] or 0),
+                "tpm": int(counts[2] or 0),
+                "tpd": int(counts[3] or 0),
+                "cooldown_ttl": max(0, cd_ttl),
+            }
+        return snapshot

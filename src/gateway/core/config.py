@@ -38,6 +38,9 @@ class ModelConfig(BaseModel):
     provider: str
     tier: Literal["cheap", "strong"]
     role: str = "general"
+    auto_eligible: bool = True
+    escalation_only: bool = False
+    tier_affinity: list[Literal["simple", "medium", "hard"]] = Field(default_factory=list)
     context_window: int = Field(gt=0)
     max_output_tokens: int = Field(gt=0)
     default_max_tokens: int = Field(default=1024, gt=0)
@@ -86,6 +89,10 @@ class ModelsRegistry(BaseModel):
             if not cfg.limits.has_any_limit():
                 raise ValueError(
                     f"Model '{model_id}' must define at least one positive limit (rpm/rpd/tpm/tpd)."
+                )
+            if cfg.role == "bulk_eval" and cfg.auto_eligible:
+                raise ValueError(
+                    f"bulk_eval model '{model_id}' must set auto_eligible=false."
                 )
         for src, targets in self.fallback_order.items():
             if src not in self.models:
@@ -186,6 +193,13 @@ class Settings(BaseSettings):
     semantic_cache_timeout_ms: int = Field(default=2200, ge=50, le=5000)
     semantic_store_timeout_ms: int = Field(default=6000, ge=500, le=30000)
     semantic_lookup_mode: Literal["race", "wait"] = Field(default="race")
+
+    # Phase 3 routing settings
+    router_strategy: Literal["rules", "classifier"] = Field(default="rules")
+    router_confidence_threshold: float = Field(default=0.60, ge=0.0, le=1.0)
+    router_artifact_path: str = Field(default="artifacts/router_classifier.joblib")
+    escalation_flash_daily_cap: int = Field(default=10, ge=0, le=20)
+    max_total_attempts: int = Field(default=3, ge=1, le=5)
     semantic_cache_ef_search: int = Field(default=100, ge=10, le=1000)
     single_flight_lock_ms: int = Field(default=15000, ge=1000, le=60000)
     max_cache_response_bytes: int = Field(default=131_072, gt=0)

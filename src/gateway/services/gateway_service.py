@@ -1,4 +1,4 @@
-"""Core gateway orchestration with Phase 2 exact + semantic caching."""
+"""Core gateway orchestration with Phase 2 caching and Phase 3 routing."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from gateway.cache.eligibility import check_cache_eligibility
 from gateway.core.config import ModelsRegistry
 from gateway.core.errors import (
     BadRequestError,
+    GatewayError,
     ProviderError,
     RateLimitError,
     ServiceUnavailableError,
@@ -34,6 +35,9 @@ from gateway.core.tokens import (
 )
 from gateway.providers.base import ChatResult, ChatStreamChunk, LLMProvider, NormalizedUsage
 from gateway.providers.retry import execute_with_retry
+from gateway.router.base import FilterReason, RouteDecision, Router, RouteStrategy
+from gateway.router.features import extract_route_features, extract_user_text_for_classifier
+from gateway.router.rule_router import RuleRouter
 from gateway.services.circuit_breaker import CircuitBreakerRegistry
 from gateway.services.limits_service import LimitsService
 from gateway.services.model_quota import ModelQuotaLimiter
@@ -42,6 +46,15 @@ logger = logging.getLogger(__name__)
 
 _LAST_CANDIDATE_429_SLEEP_CAP_SECONDS = 3.0
 _CACHE_PARAM_KEYS = ("temperature", "top_p", "max_tokens", "stop", "seed")
+_QUOTA_FILTER_REASONS = frozenset(
+    {
+        FilterReason.QUOTA_RPM,
+        FilterReason.QUOTA_RPD,
+        FilterReason.QUOTA_TPM,
+        FilterReason.QUOTA_TPD,
+        FilterReason.COOLDOWN_ACTIVE,
+    }
+)
 
 
 @dataclass(slots=True)
@@ -52,6 +65,7 @@ class ProxyResponse:
     cost_usd: float
     latency_ms: int
     route_reason: str
+    route_strategy: str = "explicit"
     cache_status: str = "bypass"
     embedding_tokens: int = 0
     cache_similarity: float | None = None
@@ -106,8 +120,43 @@ def _extract_completion_text(result: ChatResult) -> tuple[str, bool]:
     return content, True
 
 
+def _is_empty_content(result: ChatResult) -> bool:
+    """Return True when a provider returned empty content (triggers escalation).
+
+    finish_reason='length' is explicitly NOT treated as an escalation trigger.
+    """
+    if not result.choices:
+        return True
+    choice = result.choices[0]
+    if choice.get("finish_reason") == "length":
+        return False
+    message = choice.get("message") or {}
+    if message.get("tool_calls"):
+        return False
+    content = message.get("content")
+    return not (isinstance(content, str) and content.strip())
+
+
+def _no_survivors_error(decision: RouteDecision) -> GatewayError:
+    """Build a clean OpenAI-format error containing only model IDs and reason codes."""
+    summary = ", ".join(f"{f.model_id}:{f.reason.value}" for f in decision.filtered_out)
+    all_quota = bool(decision.filtered_out) and all(
+        f.reason in _QUOTA_FILTER_REASONS for f in decision.filtered_out
+    )
+    if all_quota:
+        return RateLimitError(
+            f"No models available after quota filtering ({summary}).",
+            code="all_models_exhausted",
+            retry_after=10,
+        )
+    return ServiceUnavailableError(
+        f"No eligible models survived routing filters ({summary}).",
+        code="no_eligible_models",
+    )
+
+
 class GatewayService:
-    """Executes auth-validated chat completion requests with limits, caching, and fallback."""
+    """Executes auth-validated chat requests with limits, caching, routing, and fallback."""
 
     def __init__(
         self,
@@ -121,6 +170,9 @@ class GatewayService:
         semantic_cache: SemanticCacheBackend | None = None,
         semantic_lookup_mode: str = "race",
         embedding_price_per_1m_usd: float = 0.15,
+        router: Router | None = None,
+        escalation_flash_daily_cap: int = 10,
+        max_total_attempts: int = 3,
         per_attempt_timeout_seconds: float = 12.0,
         total_timeout_seconds: float = 30.0,
         max_retries_per_provider: int = 2,
@@ -134,6 +186,13 @@ class GatewayService:
         self._semantic_cache = semantic_cache
         self._semantic_lookup_mode = semantic_lookup_mode
         self._embedding_price_per_1m_usd = embedding_price_per_1m_usd
+        self._router: Router = router or RuleRouter(
+            registry,
+            circuit_breakers=circuit_breakers,
+            max_attempts=max_total_attempts,
+        )
+        self._escalation_flash_daily_cap = escalation_flash_daily_cap
+        self._max_total_attempts = max_total_attempts
         self._per_attempt_timeout_seconds = per_attempt_timeout_seconds
         self._total_timeout_seconds = total_timeout_seconds
         self._max_retries_per_provider = max_retries_per_provider
@@ -141,72 +200,77 @@ class GatewayService:
         self._cache_write_sem = asyncio.Semaphore(8)
         self._max_pending_cache_writes = 64
 
-    @staticmethod
-    def _extract_required_capabilities(
-        payload: dict[str, Any],
-        *,
-        streaming: bool = False,
-    ) -> dict[str, bool]:
-        needs_tools = bool(payload.get("tools"))
-        needs_structured = bool(payload.get("response_format"))
-        needs_vision = False
-        for msg in payload.get("messages") or []:
-            content = msg.get("content")
-            if isinstance(content, list):
-                for part in content:
-                    if isinstance(part, dict) and part.get("type") in ("image_url", "image"):
-                        needs_vision = True
-                        break
-            if needs_vision:
-                break
-        return {
-            "needs_tools": needs_tools,
-            "needs_vision": needs_vision,
-            "needs_structured_output": needs_structured,
-            "needs_streaming": streaming,
-        }
-
-    def _resolve_candidate_models(
+    async def route_request(
         self,
-        requested_model: str,
-        payload: dict[str, Any],
         *,
+        payload: dict[str, Any],
+        requested_model: str,
+        api_key_hash: str,
+        request_id: str,
         streaming: bool = False,
-    ) -> tuple[list[str], str]:
-        caps = self._extract_required_capabilities(payload, streaming=streaming)
-        if requested_model == "auto":
-            chain = self._registry.get_fallback_chain(
-                self._registry.default_model,
-                exclude_bulk_eval=True,
-                **caps,
-            )
-            if not chain:
-                raise BadRequestError(
-                    "No available model supports the requested capabilities.",
-                    param="model",
-                    code="no_capable_model",
-                )
-            return chain, "phase1_default"
-
-        model_cfg = self._registry.get_model(requested_model)
-        if model_cfg is None:
+    ) -> RouteDecision:
+        """Compute RouteDecision with one pipelined Redis headroom read for auto."""
+        if requested_model != "auto" and self._registry.get_model(requested_model) is None:
             raise BadRequestError(
                 f"Model '{requested_model}' is not available.",
                 param="model",
                 code="model_not_found",
             )
-        chain = self._registry.get_fallback_chain(
-            requested_model,
-            exclude_bulk_eval=(model_cfg.role != "bulk_eval"),
-            **caps,
+
+        route_req = extract_route_features(
+            {**payload, "stream": streaming},
+            requested_model=requested_model,
         )
-        if not chain:
+        headroom: dict[str, dict[str, int]] | None = None
+        redis_io_us = 0
+        user_text: str | None = None
+
+        if requested_model == "auto":
+            user_text = extract_user_text_for_classifier(payload)
+            if self._model_quota is not None:
+                t_io = time.perf_counter_ns()
+                headroom = await self._model_quota.read_headroom_snapshot(
+                    list(self._registry.enabled_models().keys())
+                )
+                redis_io_us = (time.perf_counter_ns() - t_io) // 1000
+
+        decision = self._router.route(route_req, text=user_text, headroom=headroom)
+        decision.redis_io_time_us = redis_io_us
+
+        if requested_model != "auto" and not decision.candidate_chain:
             raise BadRequestError(
                 f"Model '{requested_model}' does not support the requested capabilities.",
                 param="model",
                 code="unsupported_capabilities",
             )
-        return chain, "explicit"
+
+        logger.info(
+            "route_decision",
+            extra={
+                "request_id": request_id,
+                "api_key_hash": api_key_hash[:12],
+                "strategy": decision.strategy.value,
+                "reason": decision.reason.value,
+                "tier": decision.tier.value if decision.tier else None,
+                "estimated_prompt_tokens": route_req.estimated_prompt_tokens,
+                "turn_count": route_req.turn_count,
+                "has_system_prompt": route_req.has_system_prompt,
+                "has_code": route_req.has_code,
+                "has_math": route_req.has_math,
+                "requires_json": route_req.requires_json,
+                "requires_tools": route_req.requires_tools,
+                "requires_vision": route_req.requires_vision,
+                "candidates": decision.candidate_chain,
+                "filtered_out": [
+                    {"model": f.model_id, "reason": f.reason.value}
+                    for f in decision.filtered_out
+                ],
+                "chosen_model": decision.chosen_model,
+                "routing_time_us": decision.routing_time_us,
+                "redis_io_time_us": decision.redis_io_time_us,
+            },
+        )
+        return decision
 
     def _build_cache_key(
         self,
@@ -245,6 +309,8 @@ class GatewayService:
         messages: list[dict[str, Any]],
         max_tokens: int | None,
     ) -> int:
+        if not candidates:
+            return 0
         return max(
             estimate_max_cost_micro_usd(self._registry.models[m], messages, max_tokens)
             for m in candidates
@@ -348,15 +414,20 @@ class GatewayService:
     ) -> ProxyResponse:
         start = time.monotonic()
         deadline = start + self._total_timeout_seconds
-        candidates, route_reason = self._resolve_candidate_models(
-            requested_model,
-            payload,
+        decision = await self.route_request(
+            payload=payload,
+            requested_model=requested_model,
+            api_key_hash=api_key_hash,
+            request_id=request_id,
             streaming=False,
         )
+        candidates = list(decision.candidate_chain)
         messages = list(payload.get("messages") or [])
         max_tokens = payload.get("max_tokens")
+        strat_str = decision.strategy.value
+        reason_str = decision.reason.value
 
-        # Auth (in route dep), concurrency, rate limit, and spend cap ALWAYS run even on cache hit.
+        # Auth (route dep), concurrency, rate limit, and spend cap ALWAYS run even on cache hit.
         async with self._limits.concurrency_slot(api_key_hash):
             await self._limits.check_rate_limit(api_key_hash)
             estimated_micro = self._estimate_reservation(candidates, messages, max_tokens)
@@ -369,7 +440,7 @@ class GatewayService:
             embed_tokens_spent = 0
 
             try:
-                # --- Phase 2: Cache eligibility & lookups (fail-open) ---
+                # --- Cache check runs BEFORE returning no-survivors error ---
                 if self._exact_cache is not None or self._semantic_cache is not None:
                     elig = check_cache_eligibility(
                         payload,
@@ -398,6 +469,8 @@ class GatewayService:
                                         "api_key_hash": api_key_hash[:12],
                                         "requested_model": requested_model,
                                         "served_model": res.model,
+                                        "route_strategy": strat_str,
+                                        "route_reason": reason_str,
                                         "cache_status": "exact_hit",
                                         "cost_usd": 0.0,
                                         "latency_ms": latency_ms,
@@ -409,12 +482,35 @@ class GatewayService:
                                     attempts=0,
                                     cost_usd=0.0,
                                     latency_ms=latency_ms,
-                                    route_reason="cache",
+                                    route_reason=reason_str,
+                                    route_strategy=strat_str,
                                     cache_status="exact_hit",
                                 )
 
-                        # Single-flight lock on exact miss to prevent cache stampedes
-                        if self._exact_cache is not None:
+                        if not candidates and self._semantic_cache is not None:
+                            # No survivors: check semantic cache before returning 503/429
+                            sem_hit, embed_tokens_spent = await self._semantic_cache.lookup(
+                                cache_key
+                            )
+                            if sem_hit is not None:
+                                res = _result_from_cached_dict(sem_hit.response_json)
+                                embed_cost = self._embedding_cost_usd(embed_tokens_spent)
+                                actual_micro = usd_to_micro_usd(embed_cost)
+                                latency_ms = int((time.monotonic() - start) * 1000)
+                                return ProxyResponse(
+                                    result=res,
+                                    provider="cache",
+                                    attempts=0,
+                                    cost_usd=embed_cost,
+                                    latency_ms=latency_ms,
+                                    route_reason=reason_str,
+                                    route_strategy=strat_str,
+                                    cache_status="semantic_hit",
+                                    embedding_tokens=embed_tokens_spent,
+                                    cache_similarity=sem_hit.similarity,
+                                )
+
+                        if candidates and self._exact_cache is not None:
                             lock_token = await self._exact_cache.acquire_lock(cache_key)
                             if lock_token is None:
                                 await asyncio.sleep(random.uniform(0.05, 0.12))
@@ -428,17 +524,30 @@ class GatewayService:
                                         attempts=0,
                                         cost_usd=0.0,
                                         latency_ms=latency_ms,
-                                        route_reason="cache",
+                                        route_reason=reason_str,
+                                        route_strategy=strat_str,
                                         cache_status="exact_hit",
                                     )
 
-                async def _run_upstream_chain() -> tuple[ChatResult, str, int, float, str, Any]:
+                if not candidates:
+                    raise _no_survivors_error(decision)
+
+                async def _run_upstream_chain() -> tuple[ChatResult, str, int, float, bool]:
                     last_error: ProviderError | None = None
                     exhausted_retry_afters: list[int] = []
                     total_attempts = 0
                     slept_429_budget = 0.0
 
-                    for idx, model_id in enumerate(candidates):
+                    # Build effective queue: candidate_chain, plus escalation tail if absent
+                    queue = list(candidates)
+                    if decision.strategy != RouteStrategy.EXPLICIT:
+                        for esc in decision.escalation_plan:
+                            if esc not in queue:
+                                queue.append(esc)
+
+                    for idx, model_id in enumerate(queue):
+                        if total_attempts >= self._max_total_attempts:
+                            break
                         remaining_budget = deadline - time.monotonic()
                         if remaining_budget <= 0:
                             raise ProviderError(
@@ -454,28 +563,28 @@ class GatewayService:
                         if provider is None:
                             continue
                         if not self._circuit_breakers.allow_request(provider.name):
-                            logger.info(
-                                "provider_skipped_circuit_open",
-                                extra={
-                                    "request_id": request_id,
-                                    "provider": provider.name,
-                                    "model": model_id,
-                                },
-                            )
                             continue
 
                         if self._model_quota is not None:
                             cooldown_ttl = await self._model_quota.get_cooldown_ttl(model_id)
                             if cooldown_ttl > 0:
                                 exhausted_retry_afters.append(cooldown_ttl)
+                                continue
+
+                        # Amendment 1: Atomic shared daily cap for Gemini 3.x Flash escalation.
+                        # If denied, skip without counting an attempt!
+                        if (
+                            model_cfg.escalation_only
+                            and decision.strategy != RouteStrategy.EXPLICIT
+                            and self._model_quota is not None
+                        ):
+                            esc_ok = await self._model_quota.reserve_escalation_slot(
+                                self._escalation_flash_daily_cap
+                            )
+                            if not esc_ok:
                                 logger.info(
-                                    "model_skipped_cooldown",
-                                    extra={
-                                        "request_id": request_id,
-                                        "provider": provider.name,
-                                        "model": model_id,
-                                        "retry_after_seconds": cooldown_ttl,
-                                    },
+                                    "escalation_cap_denied_skip",
+                                    extra={"request_id": request_id, "model": model_id},
                                 )
                                 continue
 
@@ -489,37 +598,33 @@ class GatewayService:
                             )
                             if not quota.allowed:
                                 exhausted_retry_afters.append(quota.retry_after_seconds)
-                                logger.info(
-                                    "model_skipped_quota_exhausted",
-                                    extra={
-                                        "request_id": request_id,
-                                        "provider": provider.name,
-                                        "model": model_id,
-                                        "reason": quota.reason,
-                                        "retry_after_seconds": quota.retry_after_seconds,
-                                    },
-                                )
                                 continue
                             quota_reservation = quota.reservation
 
-                        has_other_candidate = idx < (len(candidates) - 1)
+                        has_other_candidate = idx < (len(queue) - 1) and (
+                            total_attempts + 1 < self._max_total_attempts
+                        )
                         attempt_timeout = min(self._per_attempt_timeout_seconds, remaining_budget)
                         attempt_payload = _apply_model_defaults(payload, model_id)
                         succeeded = False
+                        fallback_used = idx > 0
 
                         try:
                             if has_other_candidate:
+                                total_attempts += 1
                                 result = await self._attempt_chat_once(
                                     provider=provider,
                                     model_id=model_id,
                                     payload=attempt_payload,
                                     timeout_seconds=attempt_timeout,
                                 )
-                                attempts = 1
                             else:
-                                attempts = 0
                                 while True:
-                                    attempts += 1
+                                    if total_attempts >= self._max_total_attempts:
+                                        if last_error is not None:
+                                            raise last_error
+                                        break
+                                    total_attempts += 1
                                     try:
                                         remaining = deadline - time.monotonic()
                                         if remaining <= 0:
@@ -541,22 +646,23 @@ class GatewayService:
                                         )
                                         break
                                     except ProviderError as retry_exc:
+                                        last_error = retry_exc
                                         if retry_exc.status_code == 429:
                                             if self._model_quota is not None:
                                                 await self._model_quota.set_cooldown(
                                                     model_id,
                                                     retry_exc.retry_after,
                                                 )
-                                            remaining_sleep = (
+                                            rem_sleep = (
                                                 _LAST_CANDIDATE_429_SLEEP_CAP_SECONDS
                                                 - slept_429_budget
                                             )
                                             wait_s = min(
                                                 retry_exc.retry_after or 1.0,
-                                                remaining_sleep,
+                                                rem_sleep,
                                             )
                                             if (
-                                                attempts > self._max_retries_per_provider
+                                                total_attempts >= self._max_total_attempts
                                                 or wait_s <= 0
                                                 or slept_429_budget
                                                 >= _LAST_CANDIDATE_429_SLEEP_CAP_SECONDS
@@ -567,8 +673,20 @@ class GatewayService:
                                             continue
                                         raise
 
+                            if _is_empty_content(result) and has_other_candidate:
+                                # Escalate on empty content (never on finish_reason='length')
+                                if self._model_quota is not None:
+                                    await self._model_quota.reconcile_tokens(
+                                        quota_reservation,
+                                        result.usage.total_tokens,
+                                    )
+                                logger.info(
+                                    "empty_content_escalate",
+                                    extra={"request_id": request_id, "model": model_id},
+                                )
+                                continue
+
                             succeeded = True
-                            total_attempts += attempts
                             self._circuit_breakers.record_success(provider.name)
                             if self._model_quota is not None:
                                 await self._model_quota.reconcile_tokens(
@@ -580,14 +698,12 @@ class GatewayService:
                                 result.usage.prompt_tokens,
                                 result.usage.completion_tokens,
                             )
-                            reason = route_reason if idx == 0 else "fallback"
-                            return result, provider.name, total_attempts, llm_cost, reason, model_id
+                            return result, provider.name, total_attempts, llm_cost, fallback_used
                         except asyncio.CancelledError:
                             if not succeeded and self._model_quota is not None:
                                 await self._model_quota.reconcile_tokens(quota_reservation, 0)
                             raise
                         except ProviderError as exc:
-                            total_attempts += 1
                             last_error = exc
                             if exc.status_code == 429:
                                 cooldown_s = 5
@@ -601,20 +717,6 @@ class GatewayService:
                                 self._circuit_breakers.record_failure(provider.name)
                             if not exc.retryable and not has_other_candidate:
                                 raise
-                            log_fn = logger.info if exc.status_code == 429 else logger.warning
-                            log_fn(
-                                "provider_rate_limited_fallback"
-                                if exc.status_code == 429
-                                else "provider_attempt_failed",
-                                extra={
-                                    "request_id": request_id,
-                                    "provider": provider.name,
-                                    "model": model_id,
-                                    "status_code": exc.status_code,
-                                    "retryable": exc.retryable,
-                                    "retry_after": exc.retry_after,
-                                },
-                            )
                             continue
 
                     if exhausted_retry_afters and (
@@ -635,7 +737,7 @@ class GatewayService:
                         code="all_providers_unavailable",
                     )
 
-                # --- Semantic lookup: `wait` mode vs `race` (concurrent) mode ---
+                # --- Semantic lookup: `wait` vs `race` mode ---
                 if (
                     cache_key is not None
                     and self._semantic_cache is not None
@@ -654,6 +756,8 @@ class GatewayService:
                                 "api_key_hash": api_key_hash[:12],
                                 "requested_model": requested_model,
                                 "served_model": sem_hit.served_model,
+                                "route_strategy": strat_str,
+                                "route_reason": reason_str,
                                 "cache_status": "semantic_hit",
                                 "semantic_lookup_mode": "wait",
                                 "similarity": round(sem_hit.similarity, 4),
@@ -668,27 +772,22 @@ class GatewayService:
                             attempts=0,
                             cost_usd=embed_cost,
                             latency_ms=latency_ms,
-                            route_reason="cache",
+                            route_reason=reason_str,
+                            route_strategy=strat_str,
                             cache_status="semantic_hit",
                             embedding_tokens=embed_tokens_spent,
                             cache_similarity=sem_hit.similarity,
                         )
-                    (
-                        result,
-                        provider_name,
-                        total_attempts,
-                        llm_cost,
-                        reason,
-                        _m_id,
-                    ) = await _run_upstream_chain()
+                    result, provider_name, total_attempts, llm_cost, fb_used = (
+                        await _run_upstream_chain()
+                    )
                 elif cache_key is not None and self._semantic_cache is not None:
                     sem_task = asyncio.create_task(self._semantic_cache.lookup(cache_key))
                     up_task = asyncio.create_task(_run_upstream_chain())
-                    done, pending = await asyncio.wait(
+                    done, _pending = await asyncio.wait(
                         {sem_task, up_task},
                         return_when=asyncio.FIRST_COMPLETED,
                     )
-
                     if sem_task in done:
                         sem_hit = None
                         try:
@@ -697,7 +796,6 @@ class GatewayService:
                             sem_hit, embed_tokens_spent = None, 0
 
                         if sem_hit is not None:
-                            # Semantic hit arrived BEFORE upstream finished: cancel upstream!
                             if not up_task.done():
                                 up_task.cancel()
                                 try:
@@ -715,6 +813,8 @@ class GatewayService:
                                     "api_key_hash": api_key_hash[:12],
                                     "requested_model": requested_model,
                                     "served_model": sem_hit.served_model,
+                                    "route_strategy": strat_str,
+                                    "route_reason": reason_str,
                                     "cache_status": "semantic_hit",
                                     "semantic_lookup_mode": "race",
                                     "similarity": round(sem_hit.similarity, 4),
@@ -729,46 +829,25 @@ class GatewayService:
                                 attempts=0,
                                 cost_usd=embed_cost,
                                 latency_ms=latency_ms,
-                                route_reason="cache",
+                                route_reason=reason_str,
+                                route_strategy=strat_str,
                                 cache_status="semantic_hit",
                                 embedding_tokens=embed_tokens_spent,
                                 cache_similarity=sem_hit.similarity,
                             )
-
-                        # Semantic miss/timeout/rejected -> await upstream completion
-                        (
-                            result,
-                            provider_name,
-                            total_attempts,
-                            llm_cost,
-                            reason,
-                            _m_id,
-                        ) = await up_task
+                        result, provider_name, total_attempts, llm_cost, fb_used = await up_task
                     else:
-                        # Upstream won -> cancel semantic lookup immediately
                         if not sem_task.done():
                             sem_task.cancel()
                             try:
                                 await sem_task
                             except (asyncio.CancelledError, Exception):
                                 pass
-                        (
-                            result,
-                            provider_name,
-                            total_attempts,
-                            llm_cost,
-                            reason,
-                            _m_id,
-                        ) = up_task.result()
+                        result, provider_name, total_attempts, llm_cost, fb_used = up_task.result()
                 else:
-                    (
-                        result,
-                        provider_name,
-                        total_attempts,
-                        llm_cost,
-                        reason,
-                        _m_id,
-                    ) = await _run_upstream_chain()
+                    result, provider_name, total_attempts, llm_cost, fb_used = (
+                        await _run_upstream_chain()
+                    )
 
                 cost_usd = llm_cost + self._embedding_cost_usd(embed_tokens_spent)
                 actual_micro = usd_to_micro_usd(cost_usd)
@@ -790,6 +869,11 @@ class GatewayService:
                             completion_tokens=result.usage.completion_tokens,
                         )
 
+                resp_reason = (
+                    "fallback"
+                    if fb_used and decision.strategy == RouteStrategy.EXPLICIT
+                    else reason_str
+                )
                 logger.info(
                     "chat_completion_succeeded",
                     extra={
@@ -798,7 +882,9 @@ class GatewayService:
                         "requested_model": requested_model,
                         "served_model": result.model,
                         "provider": provider_name,
-                        "route_reason": reason,
+                        "route_strategy": strat_str,
+                        "route_reason": resp_reason,
+                        "fallback_used": fb_used,
                         "cache_status": cache_status,
                         "semantic_lookup_mode": self._semantic_lookup_mode,
                         "prompt_tokens": result.usage.prompt_tokens,
@@ -816,7 +902,8 @@ class GatewayService:
                     attempts=total_attempts,
                     cost_usd=cost_usd,
                     latency_ms=latency_ms,
-                    route_reason=reason,
+                    route_reason=resp_reason,
+                    route_strategy=strat_str,
                     cache_status=cache_status,
                     embedding_tokens=embed_tokens_spent,
                 )
@@ -837,15 +924,22 @@ class GatewayService:
         api_key_hash: str,
         request_id: str,
         is_disconnected: Any,
+        decision: RouteDecision | None = None,
     ) -> AsyncIterator[ChatStreamChunk]:
-        # Stream requests bypass the cache and report X-Cache-Status: bypass.
+        """Stream SSE chunks with fallback strictly BEFORE the first yielded token."""
         start = time.monotonic()
         deadline = start + self._total_timeout_seconds
-        candidates, route_reason = self._resolve_candidate_models(
-            requested_model,
-            payload,
+        route_dec = decision or await self.route_request(
+            payload=payload,
+            requested_model=requested_model,
+            api_key_hash=api_key_hash,
+            request_id=request_id,
             streaming=True,
         )
+        candidates = list(route_dec.candidate_chain)
+        if not candidates:
+            raise _no_survivors_error(route_dec)
+
         messages = list(payload.get("messages") or [])
         max_tokens = payload.get("max_tokens")
 
@@ -856,23 +950,19 @@ class GatewayService:
 
             actual_micro = 0
             first_token_sent = False
-            ttft_ms: int | None = None
             last_usage = NormalizedUsage()
             served_model = ""
             served_provider = ""
-            reason = route_reason
+            attempts = 0
 
             try:
                 last_error: ProviderError | None = None
                 exhausted_retry_afters: list[int] = []
-                for idx, model_id in enumerate(candidates):
+                for model_id in candidates:
+                    if attempts >= self._max_total_attempts:
+                        break
                     if await is_disconnected():
-                        logger.info(
-                            "client_disconnected_before_upstream",
-                            extra={"request_id": request_id},
-                        )
                         return
-
                     remaining_budget = deadline - time.monotonic()
                     if remaining_budget <= 0:
                         raise ProviderError(
@@ -885,9 +975,7 @@ class GatewayService:
 
                     model_cfg = self._registry.models[model_id]
                     provider = self._providers.get(model_cfg.provider)
-                    if provider is None:
-                        continue
-                    if not self._circuit_breakers.allow_request(provider.name):
+                    if provider is None or not self._circuit_breakers.allow_request(provider.name):
                         continue
 
                     if self._model_quota is not None:
@@ -906,22 +994,12 @@ class GatewayService:
                         )
                         if not quota.allowed:
                             exhausted_retry_afters.append(quota.retry_after_seconds)
-                            logger.info(
-                                "model_skipped_quota_exhausted",
-                                extra={
-                                    "request_id": request_id,
-                                    "provider": provider.name,
-                                    "model": model_id,
-                                    "reason": quota.reason,
-                                    "retry_after_seconds": quota.retry_after_seconds,
-                                },
-                            )
                             continue
                         quota_reservation = quota.reservation
 
+                    attempts += 1
                     attempt_payload = _apply_model_defaults(payload, model_id)
                     attempt_timeout = min(self._per_attempt_timeout_seconds, remaining_budget)
-
                     try:
                         upstream = provider.stream_chat_completion(
                             attempt_payload,
@@ -930,22 +1008,12 @@ class GatewayService:
                         )
                         served_model = model_id
                         served_provider = provider.name
-                        reason = route_reason if idx == 0 else "fallback"
 
                         async for chunk in upstream:
                             if await is_disconnected():
-                                logger.info(
-                                    "client_disconnected_mid_stream",
-                                    extra={
-                                        "request_id": request_id,
-                                        "provider": provider.name,
-                                        "model": model_id,
-                                    },
-                                )
                                 return
                             if not first_token_sent:
                                 first_token_sent = True
-                                ttft_ms = int((time.monotonic() - start) * 1000)
                                 self._circuit_breakers.record_success(provider.name)
                             if chunk.usage is not None:
                                 last_usage = chunk.usage
@@ -970,28 +1038,17 @@ class GatewayService:
                                 "requested_model": requested_model,
                                 "served_model": served_model,
                                 "provider": served_provider,
-                                "route_reason": reason,
+                                "route_strategy": route_dec.strategy.value,
+                                "route_reason": route_dec.reason.value,
                                 "cache_status": "bypass",
-                                "prompt_tokens": last_usage.prompt_tokens,
-                                "completion_tokens": last_usage.completion_tokens,
                                 "cost_usd": round(cost_usd, 8),
                                 "latency_ms": int((time.monotonic() - start) * 1000),
-                                "ttft_ms": ttft_ms,
                             },
                         )
                         return
                     except ProviderError as exc:
                         last_error = exc
                         if first_token_sent:
-                            logger.warning(
-                                "stream_failed_after_first_token",
-                                extra={
-                                    "request_id": request_id,
-                                    "provider": provider.name,
-                                    "model": model_id,
-                                    "status_code": exc.status_code,
-                                },
-                            )
                             raise
                         if exc.status_code == 429 and self._model_quota is not None:
                             cooldown_s = await self._model_quota.set_cooldown(
@@ -1001,19 +1058,6 @@ class GatewayService:
                             exhausted_retry_afters.append(cooldown_s)
                         if exc.retryable:
                             self._circuit_breakers.record_failure(provider.name)
-                        log_fn = logger.info if exc.status_code == 429 else logger.warning
-                        log_fn(
-                            "stream_provider_rate_limited_fallback"
-                            if exc.status_code == 429
-                            else "stream_provider_failed_before_first_token",
-                            extra={
-                                "request_id": request_id,
-                                "provider": provider.name,
-                                "model": model_id,
-                                "status_code": exc.status_code,
-                                "retry_after": exc.retry_after,
-                            },
-                        )
                         continue
 
                 if exhausted_retry_afters and (

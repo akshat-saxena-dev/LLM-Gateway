@@ -1,0 +1,226 @@
+# Frozen held-out routing evaluation set (36 hand-written cases).
+# Labels were assigned manually BEFORE running RuleRouter or ClassifierRouter.
+# Do not tune RuleRouter on this set without explicitly noting before/after scores.
+
+cases:
+  # --- simple (12 cases) ---
+  - id: h01
+    prompt: "What is the capital of Canada?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Single-fact geography recall.
+  - id: h02
+    prompt: "Who painted the Mona Lisa?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Short trivia lookup.
+  - id: h03
+    prompt: "Define latency in one sentence."
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Brief single-concept definition.
+  - id: h04
+    prompt: "What HTTP status code means Not Found?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Standard lookup value.
+  - id: h05
+    prompt: "Spell the word accommodation."
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Trivial spelling check.
+  - id: h06
+    prompt: "Translate 'good morning' to Spanish."
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Single-phrase translation.
+  - id: h07
+    prompt: "How many continents are there on Earth?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Basic elementary fact.
+  - id: h08
+    prompt: "What symbol represents gold on the periodic table?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Direct chemical symbol lookup.
+  - id: h09
+    prompt: "Name three primary colors."
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Tiny list recall.
+  - id: h10
+    prompt: "What year did World War II end?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Single historical date lookup.
+  - id: h11
+    prompt: "Is 17 a prime number?"
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Simple yes/no arithmetic fact.
+  - id: h12
+    prompt: "Give a polite one-line out-of-office reply."
+    expected_tier: simple
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Short boilerplate writing.
+
+  # --- medium (12 cases) ---
+  - id: h13
+    prompt: "Write a Python function to check whether a string is a palindrome ignoring spaces."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Single self-contained coding task.
+  - id: h14
+    prompt: "Explain the difference between TCP and UDP with two real-world examples each."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Structured conceptual comparison.
+  - id: h15
+    prompt: "Solve for x: 3x + 7 = 28 and show the algebraic steps."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Straightforward linear equation.
+  - id: h16
+    prompt: "Write a SQL query to find the top 5 customers by total order value."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Standard aggregation query.
+  - id: h17
+    prompt: "Summarize the pros and cons of server-side rendering versus client-side rendering."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Balanced technical explanation.
+  - id: h18
+    prompt: "Draft a concise incident postmortem template with timeline, root cause, and action items."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Multi-section operational document.
+  - id: h19
+    prompt: "Debug why a Python list mutated during iteration skips elements and show the fix."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Common debugging explanation.
+  - id: h20
+    prompt: "Compute the probability of rolling a sum of 7 with two fair six-sided dice."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Basic discrete probability.
+  - id: h21
+    prompt: "Write a regex that validates a 24-hour HH:MM timestamp and explain each group."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Regex authoring with brief walkthrough.
+  - id: h22
+    prompt: "How do database B-tree indexes speed up range queries compared to hash indexes?"
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Intermediate systems explanation.
+  - id: h23
+    prompt: "Convert a recursive Fibonacci function to an iterative version in JavaScript."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Simple code refactoring task.
+  - id: h24
+    prompt: "Describe how OAuth2 authorization code flow prevents exposing tokens to the browser."
+    expected_tier: medium
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Multi-actor security protocol overview.
+
+  # --- hard (12 cases) ---
+  - id: h25
+    prompt: "Design a multi-region active-active rate limiter architecture with Redis Cluster, discussing split-brain trade-offs, clock skew, and failover consistency."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Complex distributed systems design with trade-offs.
+  - id: h26
+    prompt: "Prove mathematically that gradient descent with a fixed step size converges for convex L-smooth functions and implement a Python simulation verifying the bound."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Combines formal mathematical proof and code.
+  - id: h27
+    prompt: "Refactor a legacy synchronous Flask monolith step-by-step into an async FastAPI service with zero downtime migration, database connection pooling, and rollback strategy."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Multi-step architecture migration plan.
+  - id: h28
+    prompt: "Derive the eigenvalues and eigenvectors of a 3x3 symmetric matrix, verify orthogonality numerically in Python, and explain the connection to PCA."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Linear algebra derivation plus code plus conceptual link.
+  - id: h29
+    prompt: "Extract structured invoice line items as strict JSON matching the provided schema."
+    expected_tier: hard
+    expected_capabilities: ["structured_output"]
+    author: assistant_draft_pending_user_review
+    rationale: Strict structured JSON output requirement.
+  - id: h30
+    prompt: "Call the inventory lookup tool and compute optimal reorder quantities across three warehouses."
+    expected_tier: hard
+    expected_capabilities: ["tools"]
+    author: assistant_draft_pending_user_review
+    rationale: Tool-calling orchestration combined with optimization.
+  - id: h31
+    prompt: "Analyze this architecture diagram image and list every single point of failure."
+    expected_tier: hard
+    expected_capabilities: ["vision"]
+    author: assistant_draft_pending_user_review
+    rationale: Vision input plus reliability analysis.
+  - id: h32
+    prompt: "Write a formal proof of the Neyman-Pearson lemma and compare its assumptions to Bayesian hypothesis testing with trade-offs."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Graduate-level statistical proof and comparison.
+  - id: h33
+    prompt: "Implement a lock-free ring buffer in Rust explaining memory ordering semantics (Acquire/Release/SeqCst) and potential ABA hazards."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Concurrency systems programming with formal memory model.
+  - id: h34
+    prompt: "Compare consensus protocols Raft, Paxos, and Zab step-by-step across leader election, log compaction, and network partition recovery."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Deep multi-protocol distributed systems analysis.
+  - id: h35
+    prompt: "Given a 4000-word contract excerpt, identify conflicting indemnity clauses, risk allocations, and termination triggers in strict JSON."
+    expected_tier: hard
+    expected_capabilities: ["structured_output"]
+    author: assistant_draft_pending_user_review
+    rationale: Long-context cross-referencing with structured output.
+  - id: h36
+    prompt: "Derive the time and space complexity recurrence for Strassen's matrix multiplication using the Master Theorem and write a benchmark script in Python."
+    expected_tier: hard
+    expected_capabilities: []
+    author: assistant_draft_pending_user_review
+    rationale: Math recurrence derivation combined with benchmarking code.

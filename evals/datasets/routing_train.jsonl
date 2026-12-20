@@ -1,0 +1,127 @@
+{"text": "What color is a ripe banana?", "label": "simple", "synthetic_template": false}
+{"text": "How many days are in a leap year?", "label": "simple", "synthetic_template": false}
+{"text": "What is the boiling point of ethanol?", "label": "simple", "synthetic_template": false}
+{"text": "Who invented the telephone?", "label": "simple", "synthetic_template": false}
+{"text": "Name the largest ocean on Earth.", "label": "simple", "synthetic_template": false}
+{"text": "What does RAM stand for?", "label": "simple", "synthetic_template": false}
+{"text": "Say hello in French.", "label": "simple", "synthetic_template": false}
+{"text": "What is the freezing point of water in Celsius?", "label": "simple", "synthetic_template": false}
+{"text": "How many sides does a hexagon have?", "label": "simple", "synthetic_template": false}
+{"text": "What planet is closest to the Sun?", "label": "simple", "synthetic_template": false}
+{"text": "Define bandwidth briefly.", "label": "simple", "synthetic_template": false}
+{"text": "What port does SSH use by default?", "label": "simple", "synthetic_template": false}
+{"text": "Spell the word necessary correctly.", "label": "simple", "synthetic_template": false}
+{"text": "What currency is used in Brazil?", "label": "simple", "synthetic_template": false}
+{"text": "Who wrote Pride and Prejudice?", "label": "simple", "synthetic_template": false}
+{"text": "What is the square root of 81?", "label": "simple", "synthetic_template": false}
+{"text": "Name the capital of Argentina.", "label": "simple", "synthetic_template": false}
+{"text": "What does DNS stand for?", "label": "simple", "synthetic_template": false}
+{"text": "Translate thank you into German.", "label": "simple", "synthetic_template": false}
+{"text": "How many minutes are in three hours?", "label": "simple", "synthetic_template": false}
+{"text": "List the four seasons.", "label": "simple", "synthetic_template": false}
+{"text": "What gas do plants absorb during photosynthesis?", "label": "simple", "synthetic_template": false}
+{"text": "Who was the first person on the Moon?", "label": "simple", "synthetic_template": false}
+{"text": "What does CPU stand for?", "label": "simple", "synthetic_template": false}
+{"text": "What is the chemical formula for table salt?", "label": "simple", "synthetic_template": false}
+{"text": "How many bits are in one byte?", "label": "simple", "synthetic_template": false}
+{"text": "Name the longest river in Africa.", "label": "simple", "synthetic_template": false}
+{"text": "Give a synonym for rapid.", "label": "simple", "synthetic_template": false}
+{"text": "What is the opposite of opaque?", "label": "simple", "synthetic_template": false}
+{"text": "What HTTP method deletes a resource?", "label": "simple", "synthetic_template": false}
+{"text": "What color do red and blue make?", "label": "simple", "synthetic_template": false}
+{"text": "How many weeks are in a year?", "label": "simple", "synthetic_template": false}
+{"text": "State the speed of sound roughly in m/s.", "label": "simple", "synthetic_template": false}
+{"text": "What does JSON stand for?", "label": "simple", "synthetic_template": false}
+{"text": "Who discovered penicillin?", "label": "simple", "synthetic_template": false}
+{"text": "Write a two-word greeting.", "label": "simple", "synthetic_template": false}
+{"text": "Which continent contains Kenya?", "label": "simple", "synthetic_template": false}
+{"text": "How many bytes in a kilobyte binary?", "label": "simple", "synthetic_template": false}
+{"text": "What is the symbol for iron?", "label": "simple", "synthetic_template": false}
+{"text": "Define idempotent in one line.", "label": "simple", "synthetic_template": false}
+{"text": "What does TLS stand for?", "label": "simple", "synthetic_template": false}
+{"text": "Name a mammal that can fly.", "label": "simple", "synthetic_template": false}
+{"text": "Write a Python function that flattens a nested list of integers.", "label": "medium", "synthetic_template": false}
+{"text": "Explain how garbage collection works in JVM languages with examples.", "label": "medium", "synthetic_template": false}
+{"text": "Solve the quadratic equation x^2 - 5x + 6 = 0.", "label": "medium", "synthetic_template": false}
+{"text": "Write a SQL query joining orders and shipments to find delayed deliveries.", "label": "medium", "synthetic_template": false}
+{"text": "Describe the differences between processes and threads in Linux.", "label": "medium", "synthetic_template": false}
+{"text": "Create a unit test in pytest for a currency rounding helper function.", "label": "medium", "synthetic_template": false}
+{"text": "Debug a TypeScript async function that swallows rejected promises.", "label": "medium", "synthetic_template": false}
+{"text": "Calculate the variance of the dataset 2, 4, 4, 4, 5, 5, 7, 9.", "label": "medium", "synthetic_template": false}
+{"text": "Explain why HTTP/2 multiplexing reduces head-of-line blocking.", "label": "medium", "synthetic_template": false}
+{"text": "Write a bash loop to archive log files older than seven days.", "label": "medium", "synthetic_template": false}
+{"text": "Compare optimistic and pessimistic locking in relational databases.", "label": "medium", "synthetic_template": false}
+{"text": "Explain Python decorators and implement a timing decorator.", "label": "medium", "synthetic_template": false}
+{"text": "Compute the derivative of sin(x) * exp(x) using the product rule.", "label": "medium", "synthetic_template": false}
+{"text": "Draft a structured pull request review checklist for REST APIs.", "label": "medium", "synthetic_template": false}
+{"text": "Explain how consistent hashing reduces cache invalidation during scaling.", "label": "medium", "synthetic_template": false}
+{"text": "Write a Go handler returning JSON health status and uptime.", "label": "medium", "synthetic_template": false}
+{"text": "What causes deadlocks in SQL transactions and how do you avoid them?", "label": "medium", "synthetic_template": false}
+{"text": "Convert a callback-based Node.js reader to async/await error handling.", "label": "medium", "synthetic_template": false}
+{"text": "Explain CORS preflight requests and which headers control them.", "label": "medium", "synthetic_template": false}
+{"text": "Calculate the factorial of 8 divided by the factorial of 5.", "label": "medium", "synthetic_template": false}
+{"text": "Write a Dockerfile using a multi-stage build for a small Python API.", "label": "medium", "synthetic_template": false}
+{"text": "Explain the CAP theorem using concrete storage system examples.", "label": "medium", "synthetic_template": false}
+{"text": "Debug why a CSS flexbox child overflows its container horizontally.", "label": "medium", "synthetic_template": false}
+{"text": "Write a SQL window function to rank employees by salary per department.", "label": "medium", "synthetic_template": false}
+{"text": "Compute the logarithm base 2 of 4096 and explain the steps.", "label": "medium", "synthetic_template": false}
+{"text": "Explain the difference between symmetric and asymmetric encryption.", "label": "medium", "synthetic_template": false}
+{"text": "Implement binary search iteratively in Python and state complexity.", "label": "medium", "synthetic_template": false}
+{"text": "Summarize how Kubernetes readiness probes differ from liveness probes.", "label": "medium", "synthetic_template": false}
+{"text": "Fix a Python mutable default argument bug in a class constructor.", "label": "medium", "synthetic_template": false}
+{"text": "Explain how WebSockets upgrade an HTTP connection to full duplex.", "label": "medium", "synthetic_template": false}
+{"text": "Write a SQL query to remove duplicate emails keeping the newest row.", "label": "medium", "synthetic_template": false}
+{"text": "Explain exponential backoff with jitter in distributed retries.", "label": "medium", "synthetic_template": false}
+{"text": "Compute the expected value of a biased coin paying 5 on heads.", "label": "medium", "synthetic_template": false}
+{"text": "Outline a caching strategy for read-heavy product catalog endpoints.", "label": "medium", "synthetic_template": false}
+{"text": "Write a Python generator that streams large CSV rows lazily.", "label": "medium", "synthetic_template": false}
+{"text": "Explain the difference between authentication and authorization with JWTs.", "label": "medium", "synthetic_template": false}
+{"text": "Debug a memory leak caused by unclosed HTTP client sessions.", "label": "medium", "synthetic_template": false}
+{"text": "Explain write-ahead logging and crash recovery in PostgreSQL.", "label": "medium", "synthetic_template": false}
+{"text": "Write a regex matching semantic version tags like 1.2.3-beta.1.", "label": "medium", "synthetic_template": false}
+{"text": "Compute the integral of 3x^2 + 2x from 0 to 4.", "label": "medium", "synthetic_template": false}
+{"text": "Explain how circuit breakers prevent cascading microservice outages.", "label": "medium", "synthetic_template": false}
+{"text": "Implement an LRU cache using Python OrderedDict cleanly.", "label": "medium", "synthetic_template": false}
+{"text": "Design a multi-tenant event ingestion pipeline step-by-step with Kafka partitioning, backpressure trade-offs, and idempotent replay in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Prove the central limit theorem sketch using characteristic functions and verify empirically with a Python Monte Carlo equation solver.", "label": "hard", "synthetic_template": false}
+{"text": "Architect a zero-downtime Postgres shard migration plan step-by-step comparing dual writes versus CDC trade-offs and rollback safety.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the backpropagation gradient equations for multi-head self-attention and implement a verified NumPy class in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design a globally replicated feature-flag control plane discussing eventual consistency trade-offs, edge caching, and audit logging architecture.", "label": "hard", "synthetic_template": false}
+{"text": "Prove correctness of Dijkstra's algorithm for non-negative weights and implement a benchmark harness comparing binary heap and Fibonacci heap in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Migrate a legacy cron-based ETL system step-by-step to an event-driven workflow engine with dead-letter queues, schema evolution, and observability.", "label": "hard", "synthetic_template": false}
+{"text": "Compute the matrix inverse via LU decomposition, prove numerical stability conditions, and implement pivoting in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design a PCI-compliant payment ledger architecture step-by-step addressing double-entry invariants, concurrency isolation, and disaster recovery trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Implement a concurrent B-link tree node split protocol in Rust with formal deadlock-freedom reasoning and recovery proofs.", "label": "hard", "synthetic_template": false}
+{"text": "Compare lambda and kappa streaming architectures step-by-step across latency, reprocessing cost, state management, and operational trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the Karush-Kuhn-Tucker optimality conditions for constrained convex optimization and solve a sample program in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design an automated canary deployment platform step-by-step with statistical anomaly detection equations, rollback gates, and traffic shifting.", "label": "hard", "synthetic_template": false}
+{"text": "Prove the halting problem undecidability by diagonalization and analyze practical static-analysis approximations and their trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Build a distributed cron scheduler architecture addressing leader leases, fencing tokens, missed-run catchup, and regional outage failover.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the Kalman filter predict and update equations from Bayes theorem and implement a 2D tracking simulation in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Compare CRDT designs (G-Counter, PN-Counter, LWW-Element-Set, OR-Set) step-by-step with convergence proofs and memory overhead trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Design a high-throughput vector search serving architecture combining HNSW filtering, sharding, replica warmup, and tail-latency SLAs.", "label": "hard", "synthetic_template": false}
+{"text": "Prove amortized O(1) cost of union-find with path compression and union by rank, then benchmark edge-case graphs in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Architect a multi-region OAuth token revocation pipeline step-by-step comparing short-TTL JWTs versus introspection caches and security trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Implement a Raft log replication state machine in Python with term validation, conflict backtracking, and randomized election timeout math.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the Black-Scholes PDE boundary conditions from Ito's lemma and implement a finite-difference Crank-Nicolson solver in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design a real-time fraud scoring gateway step-by-step with shadow deployment, feature store consistency, circuit breaking, and cost ceilings.", "label": "hard", "synthetic_template": false}
+{"text": "Prove strong duality in linear programming via Farkas' lemma and construct a primal-dual simplex demonstration in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Architect a multi-cloud disaster recovery strategy step-by-step with RPO/RTO equations, cross-region replication lag, and automated failover drills.", "label": "hard", "synthetic_template": false}
+{"text": "Implement a parallel merge-sort work-stealing scheduler in Rust and analyze cache locality, contention, and speedup bounds mathematically.", "label": "hard", "synthetic_template": false}
+{"text": "Compare LSM-tree and B-tree storage engines step-by-step across write amplification, read amplification, compaction trade-offs, and SSD wear.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the Viterbi dynamic programming recurrence for Hidden Markov Models and implement log-space decoding in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design a collaborative document editor architecture step-by-step combining operational transformation or Yjs CRDTs with snapshot compaction.", "label": "hard", "synthetic_template": false}
+{"text": "Prove the lower bound of comparison-based sorting using decision trees and verify information-theoretic bounds across input permutations in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Architect a privacy-preserving telemetry pipeline step-by-step using differential privacy noise equations, k-anonymity, and key rotation.", "label": "hard", "synthetic_template": false}
+{"text": "Implement a lock-step deterministic physics rollback netcode prototype in Rust detailing desync detection and bandwidth trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Compare two-phase commit, saga choreography, and saga orchestration step-by-step across failure modes, compensation proofs, and latency.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the Expectation-Maximization update equations for Gaussian Mixture Models and implement numerically stable log-sum-exp updates in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design a petabyte-scale log analytics architecture step-by-step with columnar storage, bloom filters, tiered cold storage, and query cost caps.", "label": "hard", "synthetic_template": false}
+{"text": "Prove Chernoff bounds from Markov's inequality and simulate tail probabilities for randomized load balancing in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Architect a zero-trust service mesh control plane step-by-step detailing mTLS certificate issuance, rotation outages, and authorization policies.", "label": "hard", "synthetic_template": false}
+{"text": "Implement an adaptive PID controller in Python with anti-windup proof, stability margins, and step-response noise simulation.", "label": "hard", "synthetic_template": false}
+{"text": "Compare snapshot isolation, serializable snapshot isolation, and strict 2PL step-by-step showing write-skew anomalies and proof sketches.", "label": "hard", "synthetic_template": false}
+{"text": "Derive the conjugate posterior equations for a Dirichlet-Multinomial model and build a streaming Bayesian estimator in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Design an end-to-end ML feature serving architecture step-by-step addressing training-serving skew, point-in-time joins, and SLA trade-offs.", "label": "hard", "synthetic_template": false}
+{"text": "Prove the approximation ratio of greedy set cover using harmonic numbers and validate empirically across synthetic graphs in Python.", "label": "hard", "synthetic_template": false}
+{"text": "Architect a hybrid active-passive DNS failover system step-by-step addressing TTL trade-offs, health-check flapping, and thundering herd protection.", "label": "hard", "synthetic_template": false}

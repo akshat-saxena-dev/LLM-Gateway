@@ -24,6 +24,8 @@ from gateway.providers.base import LLMProvider
 from gateway.providers.embedding import GeminiEmbeddingProvider
 from gateway.providers.gemini import GeminiProvider
 from gateway.providers.groq import GroqProvider
+from gateway.router.classifier_router import ClassifierRouter
+from gateway.router.rule_router import RuleRouter
 from gateway.services.circuit_breaker import CircuitBreakerRegistry
 from gateway.services.gateway_service import GatewayService
 from gateway.services.limits_service import LimitsService
@@ -66,6 +68,7 @@ def create_app(
     exact_cache=None,
     semantic_cache=None,
     embedder=None,
+    router=None,
     manage_external_resources: bool = True,
 ) -> FastAPI:
     app_settings = settings or Settings()
@@ -155,6 +158,24 @@ def create_app(
                 max_response_bytes=app_settings.max_cache_response_bytes,
             )
 
+        app_router = router
+        if app_router is None:
+            if app_settings.router_strategy == "classifier":
+                app_router = ClassifierRouter(
+                    app_registry,
+                    artifact_path=app_settings.router_artifact_path,
+                    confidence_threshold=app_settings.router_confidence_threshold,
+                    circuit_breakers=app.state.circuit_breakers,
+                    max_attempts=app_settings.max_total_attempts,
+                )
+            else:
+                app_router = RuleRouter(
+                    app_registry,
+                    circuit_breakers=app.state.circuit_breakers,
+                    max_attempts=app_settings.max_total_attempts,
+                )
+        app.state.router = app_router
+
         app.state.gateway_service = GatewayService(
             registry=app_registry,
             providers=created_providers,
@@ -165,6 +186,9 @@ def create_app(
             semantic_cache=app_semantic_cache,
             semantic_lookup_mode=app_settings.semantic_lookup_mode,
             embedding_price_per_1m_usd=app_registry.embedding.price_input_per_1m_usd,
+            router=app_router,
+            escalation_flash_daily_cap=app_settings.escalation_flash_daily_cap,
+            max_total_attempts=app_settings.max_total_attempts,
             per_attempt_timeout_seconds=app_settings.per_attempt_timeout_seconds,
             total_timeout_seconds=app_settings.total_timeout_seconds,
             max_retries_per_provider=app_settings.max_retries_per_provider,
