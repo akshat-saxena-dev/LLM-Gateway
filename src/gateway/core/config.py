@@ -200,6 +200,14 @@ class Settings(BaseSettings):
     router_artifact_path: str = Field(default="artifacts/router_classifier.joblib")
     escalation_flash_daily_cap: int = Field(default=10, ge=0, le=20)
     max_total_attempts: int = Field(default=3, ge=1, le=5)
+
+    # Phase 4 observability settings
+    usage_queue_max_size: int = Field(default=1000, gt=0)
+    usage_batch_size: int = Field(default=50, gt=0)
+    usage_flush_interval_seconds: float = Field(default=2.0, gt=0.0)
+    usage_sink: Literal["jsonl", "postgres"] = Field(default="jsonl")
+    usage_jsonl_path: str = Field(default="evals/runs/usage.jsonl")
+    admin_api_key: str = Field(default="", repr=False)
     semantic_cache_ef_search: int = Field(default=100, ge=10, le=1000)
     single_flight_lock_ms: int = Field(default=15000, ge=1000, le=60000)
     max_cache_response_bytes: int = Field(default=131_072, gt=0)

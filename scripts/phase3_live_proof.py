@@ -151,14 +151,21 @@ def main() -> int:
         for row in rows:
             print(row)
         print("=============================================")
-        print("\n=== ROUTE_DECISION LOGS (including Redis I/O vs pure routing time) ===")
+        print("\n=== ROUTE_DECISION & SEMANTIC/EMBED EVENTS ===")
+        embed_tokens_total = 0
         for line in logs:
-            if '"route_decision"' in line:
+            if (
+                '"route_decision"' in line
+                or '"semantic_lookup_' in line
+                or '"chat_completion_succeeded"' in line
+            ):
                 try:
                     obj = json.loads(line)
+                    embed_tokens_total += int(obj.get("embedding_tokens") or 0)
                     print(json.dumps(obj, ensure_ascii=False))
                 except ValueError:
                     print(line)
+        print(f"Total reported embedding_tokens from logs: {embed_tokens_total}")
         print()
         return 0
     finally:

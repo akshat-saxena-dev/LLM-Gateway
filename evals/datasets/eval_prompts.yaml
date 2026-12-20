@@ -1,0 +1,192 @@
+# 30 eval prompts: 20 unique objective-check prompts + 5 exact repeats + 5 paraphrases.
+# Originals run FIRST, wait > SEMANTIC_STORE_TIMEOUT_MS, then repeats/paraphrases run.
+# No LLM judge required: every check is deterministic (contains / regex / valid_json).
+
+prompts:
+  # --- 20 unique objective-check prompts ---
+  - id: q01
+    kind: original
+    group: g01
+    tier: simple
+    prompt: "What is the capital of Canada? Answer in one word."
+    check: { type: contains_ci, value: "ottawa" }
+  - id: q02
+    kind: original
+    group: g02
+    tier: simple
+    prompt: "What HTTP status code means Not Found? Reply with the number only."
+    check: { type: regex, value: "\\b404\\b" }
+  - id: q03
+    kind: original
+    group: g03
+    tier: simple
+    prompt: "What is the chemical symbol for gold? Reply with the symbol only."
+    check: { type: regex, value: "\\bAu\\b" }
+  - id: q04
+    kind: original
+    group: g04
+    tier: simple
+    prompt: "What port does HTTPS use by default? Reply with the number only."
+    check: { type: regex, value: "\\b443\\b" }
+  - id: q05
+    kind: original
+    group: g05
+    tier: simple
+    prompt: "How many bits are in one byte? Reply with the number only."
+    check: { type: regex, value: "\\b8\\b" }
+  - id: q06
+    kind: original
+    group: g06
+    tier: simple
+    prompt: "What is the capital of Japan? Answer in one word."
+    check: { type: contains_ci, value: "tokyo" }
+  - id: q07
+    kind: original
+    group: g07
+    tier: simple
+    prompt: "Is 17 a prime number? Answer yes or no."
+    check: { type: contains_ci, value: "yes" }
+  - id: q08
+    kind: original
+    group: g08
+    tier: simple
+    prompt: "What year did World War II end? Reply with the year only."
+    check: { type: regex, value: "\\b1945\\b" }
+
+  - id: q09
+    kind: original
+    group: g09
+    tier: medium
+    prompt: "Solve for x: 3x + 7 = 28. Include only the final number."
+    check: { type: regex, value: "\\b7\\b" }
+  - id: q10
+    kind: original
+    group: g10
+    tier: medium
+    prompt: "Compute 8 factorial divided by 6 factorial. Reply with the number only."
+    check: { type: regex, value: "\\b56\\b" }
+  - id: q11
+    kind: original
+    group: g11
+    tier: medium
+    prompt: "Return only valid JSON with keys 'city' and 'country' for Paris, France."
+    check: { type: valid_json_keys, value: ["city", "country"] }
+  - id: q12
+    kind: original
+    group: g12
+    tier: medium
+    prompt: "Compute log base 2 of 1024. Reply with the number only."
+    check: { type: regex, value: "\\b10\\b" }
+  - id: q13
+    kind: original
+    group: g13
+    tier: medium
+    prompt: "Which protocol is connectionless: TCP or UDP? Reply with one word."
+    check: { type: contains_ci, value: "udp" }
+  - id: q14
+    kind: original
+    group: g14
+    tier: medium
+    prompt: "Write a SQL keyword used to remove duplicate rows from SELECT results."
+    check: { type: contains_ci, value: "distinct" }
+
+  - id: q15
+    kind: original
+    group: g15
+    tier: hard
+    prompt: "Return only valid JSON with keys 'protocol', 'default_port', and 'encrypted' for HTTPS."
+    check: { type: valid_json_keys, value: ["protocol", "default_port", "encrypted"] }
+  - id: q16
+    kind: original
+    group: g16
+    tier: hard
+    prompt: "In Python, write a one-line lambda function checking if integer n is even."
+    check: { type: contains_ci, value: "lambda" }
+  - id: q17
+    kind: original
+    group: g17
+    tier: hard
+    prompt: "Compute the derivative of 3x^2 at x = 4. Reply with the number only."
+    check: { type: regex, value: "\\b24\\b" }
+  - id: q18
+    kind: original
+    group: g18
+    tier: hard
+    prompt: "Return only valid JSON with keys 'status' and 'retryable' for HTTP 429."
+    check: { type: valid_json_keys, value: ["status", "retryable"] }
+  - id: q19
+    kind: original
+    group: g19
+    tier: hard
+    prompt: "What is the time complexity Big-O of binary search on a sorted array of size n?"
+    check: { type: regex, value: "(?i)log\\s*n" }
+  - id: q20
+    kind: original
+    group: g20
+    tier: hard
+    prompt: "Solve the equation 2x^2 = 32 for positive x. Reply with the number only."
+    check: { type: regex, value: "\\b4\\b" }
+
+  # --- 5 exact repeats (run AFTER originals + store wait) ---
+  - id: r01
+    kind: repeat
+    group: g01
+    tier: simple
+    prompt: "What is the capital of Canada? Answer in one word."
+    check: { type: contains_ci, value: "ottawa" }
+  - id: r02
+    kind: repeat
+    group: g02
+    tier: simple
+    prompt: "What HTTP status code means Not Found? Reply with the number only."
+    check: { type: regex, value: "\\b404\\b" }
+  - id: r03
+    kind: repeat
+    group: g03
+    tier: simple
+    prompt: "What is the chemical symbol for gold? Reply with the symbol only."
+    check: { type: regex, value: "\\bAu\\b" }
+  - id: r04
+    kind: repeat
+    group: g09
+    tier: medium
+    prompt: "Solve for x: 3x + 7 = 28. Include only the final number."
+    check: { type: regex, value: "\\b7\\b" }
+  - id: r05
+    kind: repeat
+    group: g13
+    tier: medium
+    prompt: "Which protocol is connectionless: TCP or UDP? Reply with one word."
+    check: { type: contains_ci, value: "udp" }
+
+  # --- 5 paraphrases (run AFTER originals + store wait) ---
+  - id: p01
+    kind: paraphrase
+    group: g01
+    tier: simple
+    prompt: "Which city is the capital of Canada? Answer in one word."
+    check: { type: contains_ci, value: "ottawa" }
+  - id: p02
+    kind: paraphrase
+    group: g06
+    tier: simple
+    prompt: "Which city is the capital of Japan? Answer in one word."
+    check: { type: contains_ci, value: "tokyo" }
+  - id: p03
+    kind: paraphrase
+    group: g04
+    tier: simple
+    prompt: "Which port does HTTPS use by default? Reply with the number only."
+    check: { type: regex, value: "\\b443\\b" }
+  - id: p04
+    kind: paraphrase
+    group: g05
+    tier: simple
+    prompt: "How many bits make up one byte? Reply with the number only."
+    check: { type: regex, value: "\\b8\\b" }
+  - id: p05
+    kind: paraphrase
+    group: g08
+    tier: simple
+    prompt: "In which year did World War II end? Reply with the year only."
+    check: { type: regex, value: "\\b1945\\b" }

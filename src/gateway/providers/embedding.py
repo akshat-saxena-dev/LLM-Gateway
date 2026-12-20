@@ -72,6 +72,11 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
             timeout=httpx.Timeout(timeout=connect_timeout, connect=connect_timeout),
             limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
         )
+        self.metrics: dict[str, int] = {
+            "attempted": 0,
+            "completed": 0,
+            "cancelled": 0,
+        }
 
     async def embed(
         self,
@@ -79,6 +84,8 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
         *,
         timeout_seconds: float | None = None,
     ) -> EmbeddingResult | None:
+        import asyncio
+
         est_tokens = estimate_text_tokens(text)
         reservation = None
         if self._model_quota is not None:
@@ -93,6 +100,7 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
             if reservation is None:
                 return None
 
+        self.metrics["attempted"] += 1
         try:
             response = await self._client.post(
                 f"{self._base_url}/embeddings",
@@ -107,6 +115,9 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
                 },
                 timeout=timeout_seconds,
             )
+        except asyncio.CancelledError:
+            self.metrics["cancelled"] += 1
+            raise
         except Exception:
             return None
 
@@ -137,6 +148,7 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
         if self._model_quota is not None and reservation is not None:
             await self._model_quota.reconcile_tokens(reservation, tokens)
 
+        self.metrics["completed"] += 1
         return EmbeddingResult(
             vector=vec,
             tokens=tokens,

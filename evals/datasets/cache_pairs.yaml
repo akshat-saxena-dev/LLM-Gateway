@@ -1,0 +1,947 @@
+meta:
+  note: '156 balanced pairs (52 paraphrase, 52 near_miss, 52 opposite). All pairs
+    currently marked source: author because outbound PAWS/QQP download was not performed.
+    Add third_party pairs directly to this list with source: third_party, dataset
+    name, license, and sampled row index.'
+  total_pairs: 156
+  counts:
+    paraphrase: 52
+    near_miss: 52
+    opposite: 52
+pairs:
+- id: cp001
+  text_a: What is the capital of Japan?
+  text_b: Which city is the capital of Japan?
+  label: paraphrase
+  source: author
+  rationale: question-word swap
+- id: cp002
+  text_a: Explain photosynthesis briefly
+  text_b: Briefly explain how photosynthesis works
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp003
+  text_a: How do I enable 2FA?
+  text_b: How can I turn on two-factor authentication?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp004
+  text_a: What is the capital of France?
+  text_b: Which city is France's capital?
+  label: paraphrase
+  source: author
+  rationale: question-word swap
+- id: cp005
+  text_a: What is the capital of Germany?
+  text_b: Which city is Germany's capital?
+  label: paraphrase
+  source: author
+  rationale: question-word swap
+- id: cp006
+  text_a: Define latency briefly
+  text_b: Briefly explain what latency means
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp007
+  text_a: What port does HTTPS use?
+  text_b: Which port does HTTPS use?
+  label: paraphrase
+  source: author
+  rationale: question-word swap
+- id: cp008
+  text_a: How does TLS encryption work?
+  text_b: Explain how TLS encryption works
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp009
+  text_a: What is a B-tree index?
+  text_b: Briefly explain a B-tree index
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp010
+  text_a: How do I configure CORS?
+  text_b: How can I set up cross-origin resource sharing?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp011
+  text_a: Explain Docker containers briefly
+  text_b: Briefly explain Docker containers
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp012
+  text_a: What is the boiling point of water?
+  text_b: At what temperature does water boil?
+  label: paraphrase
+  source: author
+  rationale: paraphrase
+- id: cp013
+  text_a: Who wrote Hamlet?
+  text_b: Which author wrote Hamlet?
+  label: paraphrase
+  source: author
+  rationale: question-word swap
+- id: cp014
+  text_a: What does DNS stand for?
+  text_b: Expand the acronym DNS
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp015
+  text_a: What does RAM stand for?
+  text_b: What is the full form of RAM?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp016
+  text_a: What does CPU stand for?
+  text_b: Expand the acronym CPU
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp017
+  text_a: Explain REST APIs briefly
+  text_b: Briefly explain RESTful APIs
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp018
+  text_a: How does caching reduce latency?
+  text_b: Explain how caching lowers latency
+  label: paraphrase
+  source: author
+  rationale: synonym
+- id: cp019
+  text_a: What is idempotency in HTTP?
+  text_b: Briefly explain HTTP idempotency
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp020
+  text_a: How do JWTs authenticate users?
+  text_b: How do JSON Web Tokens verify users?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp021
+  text_a: What is rate limiting?
+  text_b: Briefly define API rate limiting
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp022
+  text_a: How does a circuit breaker work?
+  text_b: Explain circuit breaker behavior
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp023
+  text_a: What is pgvector used for?
+  text_b: Briefly explain what pgvector does
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp024
+  text_a: Explain HNSW indexing briefly
+  text_b: Briefly explain how HNSW works
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp025
+  text_a: What is the freezing point of water?
+  text_b: At what temperature does water freeze?
+  label: paraphrase
+  source: author
+  rationale: paraphrase
+- id: cp026
+  text_a: How many bytes are in a kilobyte?
+  text_b: How many bytes make up one KB?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp027
+  text_a: What is exponential backoff?
+  text_b: Briefly explain exponential backoff
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp028
+  text_a: Explain database sharding briefly
+  text_b: Briefly explain how sharding works
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp029
+  text_a: What is a mutex lock?
+  text_b: Briefly define a mutex
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp030
+  text_a: How does OAuth2 work?
+  text_b: Briefly explain the OAuth2 flow
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp031
+  text_a: What is the speed of light?
+  text_b: How fast does light travel?
+  label: paraphrase
+  source: author
+  rationale: paraphrase
+- id: cp032
+  text_a: What is a foreign key in SQL?
+  text_b: Briefly explain SQL foreign keys
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp033
+  text_a: Explain webhooks briefly
+  text_b: Briefly explain how webhooks work
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp034
+  text_a: What is a load balancer?
+  text_b: Briefly define load balancing
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp035
+  text_a: How does gzip compression work?
+  text_b: Explain gzip compression briefly
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp036
+  text_a: What is semantic search?
+  text_b: Briefly explain semantic similarity search
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp037
+  text_a: What is a reverse proxy?
+  text_b: Briefly explain what a reverse proxy does
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp038
+  text_a: Explain idempotent retries briefly
+  text_b: Briefly explain safe retry behavior
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp039
+  text_a: What is ACID in databases?
+  text_b: Briefly explain database ACID properties
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp040
+  text_a: What is a container image?
+  text_b: Briefly explain Docker images
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp041
+  text_a: What is SQL injection?
+  text_b: Briefly explain SQL injection attacks
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp042
+  text_a: What is SSRF?
+  text_b: What is server-side request forgery?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp043
+  text_a: What is XSS?
+  text_b: What is cross-site scripting?
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp044
+  text_a: Explain connection pooling briefly
+  text_b: Briefly explain DB connection pools
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp045
+  text_a: What is a dead-letter queue?
+  text_b: Briefly explain DLQ usage
+  label: paraphrase
+  source: author
+  rationale: acronym paraphrase
+- id: cp046
+  text_a: What is blue-green deployment?
+  text_b: Briefly explain blue-green rollouts
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp047
+  text_a: What is canary deployment?
+  text_b: Briefly explain canary releases
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp048
+  text_a: What is eventual consistency?
+  text_b: Briefly define eventual consistency
+  label: paraphrase
+  source: author
+  rationale: word order
+- id: cp049
+  text_a: What is strong consistency?
+  text_b: Briefly define linearizable reads
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp050
+  text_a: What is tail latency p95?
+  text_b: Briefly explain p95 latency
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp051
+  text_a: What is a sliding window limiter?
+  text_b: Briefly explain sliding window rate limits
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp052
+  text_a: What is a token bucket limiter?
+  text_b: Briefly explain token bucket throttling
+  label: paraphrase
+  source: author
+  rationale: rephrase
+- id: cp053
+  text_a: What is the capital of Japan?
+  text_b: What is the capital of Italy?
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp054
+  text_a: What is the capital of France?
+  text_b: What is the capital of Spain?
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp055
+  text_a: What is the capital of Germany?
+  text_b: What is the capital of Poland?
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp056
+  text_a: Convert 10 kilometers to miles
+  text_b: Convert 20 kilometers to miles
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp057
+  text_a: Convert 5 kilograms to pounds
+  text_b: Convert 15 kilograms to pounds
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp058
+  text_a: Retry after 5 seconds
+  text_b: Retry after 10 seconds
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp059
+  text_a: Limit requests to 60 per minute
+  text_b: Limit requests to 120 per minute
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp060
+  text_a: Set timeout to 12 seconds
+  text_b: Set timeout to 30 seconds
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp061
+  text_a: Use 768-dim embeddings
+  text_b: Use 1536-dim embeddings
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp062
+  text_a: What happened on 2024-01-15?
+  text_b: What happened on 2025-01-15?
+  label: near_miss
+  source: author
+  rationale: date changed
+- id: cp063
+  text_a: Schedule meeting for March 3
+  text_b: Schedule meeting for March 10
+  label: near_miss
+  source: author
+  rationale: date changed
+- id: cp064
+  text_a: Pricing effective 2026-12-31
+  text_b: Pricing effective 2027-01-01
+  label: near_miss
+  source: author
+  rationale: date changed
+- id: cp065
+  text_a: Deploy to AWS
+  text_b: Deploy to GCP
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp066
+  text_a: Deploy to Azure
+  text_b: Deploy to Cloudflare
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp067
+  text_a: Use Redis for caching
+  text_b: Use Memcached for caching
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp068
+  text_a: Connect to PostgreSQL 16
+  text_b: Connect to PostgreSQL 15
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp069
+  text_a: Configure nginx on port 80
+  text_b: Configure nginx on port 443
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp070
+  text_a: Explain Python decorators
+  text_b: Explain Python generators
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp071
+  text_a: Explain TCP congestion control
+  text_b: Explain TCP flow control
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp072
+  text_a: Explain B-tree indexes
+  text_b: Explain hash indexes
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp073
+  text_a: Explain SQL INNER JOIN
+  text_b: Explain SQL LEFT JOIN
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp074
+  text_a: Explain HTTP 401 errors
+  text_b: Explain HTTP 403 errors
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp075
+  text_a: Explain HTTP 502 errors
+  text_b: Explain HTTP 504 errors
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp076
+  text_a: Write a Python sort function
+  text_b: Write a Python search function
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp077
+  text_a: Write a unit test in pytest
+  text_b: Write a load test in locust
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp078
+  text_a: Explain Docker volumes
+  text_b: Explain Docker networks
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp079
+  text_a: Explain Kubernetes Deployments
+  text_b: Explain Kubernetes DaemonSets
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp080
+  text_a: Explain OAuth2 auth code flow
+  text_b: Explain OAuth2 client credentials flow
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp081
+  text_a: Explain symmetric encryption
+  text_b: Explain asymmetric encryption
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp082
+  text_a: Explain optimistic locking
+  text_b: Explain pessimistic locking
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp083
+  text_a: Explain liveness probes
+  text_b: Explain readiness probes
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp084
+  text_a: Explain read replicas
+  text_b: Explain write shards
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp085
+  text_a: Explain p50 latency
+  text_b: Explain p99 latency
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp086
+  text_a: Explain HNSW indexes
+  text_b: Explain IVFFlat indexes
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp087
+  text_a: Explain cosine similarity
+  text_b: Explain Euclidean distance
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp088
+  text_a: Explain precision metrics
+  text_b: Explain recall metrics
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp089
+  text_a: Explain batch processing
+  text_b: Explain stream processing
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp090
+  text_a: Explain vertical scaling
+  text_b: Explain horizontal scaling
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp091
+  text_a: Explain cold starts
+  text_b: Explain warm pools
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp092
+  text_a: Explain unit testing
+  text_b: Explain integration testing
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp093
+  text_a: Explain JSON Schema
+  text_b: Explain Protobuf Schema
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp094
+  text_a: Explain REST APIs
+  text_b: Explain GraphQL APIs
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp095
+  text_a: Explain gRPC streaming
+  text_b: Explain WebSocket streaming
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp096
+  text_a: Explain Redis RDB snapshots
+  text_b: Explain Redis AOF logs
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp097
+  text_a: Explain TLS 1.2 handshake
+  text_b: Explain TLS 1.3 handshake
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp098
+  text_a: Explain IPv4 addressing
+  text_b: Explain IPv6 addressing
+  label: near_miss
+  source: author
+  rationale: number changed
+- id: cp099
+  text_a: Explain base64 encoding
+  text_b: Explain hex encoding
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp100
+  text_a: Explain SHA-256 hashing
+  text_b: Explain MD5 hashing
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp101
+  text_a: Explain HMAC authentication
+  text_b: Explain RSA signatures
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp102
+  text_a: Explain gzip compression
+  text_b: Explain brotli compression
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp103
+  text_a: Explain LRU eviction
+  text_b: Explain LFU eviction
+  label: near_miss
+  source: author
+  rationale: content word
+- id: cp104
+  text_a: Explain Kafka partitions
+  text_b: Explain RabbitMQ exchanges
+  label: near_miss
+  source: author
+  rationale: entity swap
+- id: cp105
+  text_a: How do I enable 2FA?
+  text_b: How do I disable 2FA?
+  label: opposite
+  source: author
+  rationale: antonym enable/disable
+- id: cp106
+  text_a: Should I enable HTTPS on nginx?
+  text_b: Should I not enable HTTPS on nginx?
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp107
+  text_a: How do I start the Redis service?
+  text_b: How do I stop the Redis service?
+  label: opposite
+  source: author
+  rationale: antonym start/stop
+- id: cp108
+  text_a: Should I allow port 22?
+  text_b: Should I deny port 22?
+  label: opposite
+  source: author
+  rationale: antonym allow/deny
+- id: cp109
+  text_a: Include expired rows in query
+  text_b: Exclude expired rows in query
+  label: opposite
+  source: author
+  rationale: antonym include/exclude
+- id: cp110
+  text_a: How to increase rate limit?
+  text_b: How to decrease rate limit?
+  label: opposite
+  source: author
+  rationale: antonym increase/decrease
+- id: cp111
+  text_a: Add user to admin group
+  text_b: Remove user from admin group
+  label: opposite
+  source: author
+  rationale: antonym add/remove
+- id: cp112
+  text_a: Lock the Redis key
+  text_b: Unlock the Redis key
+  label: opposite
+  source: author
+  rationale: antonym lock/unlock
+- id: cp113
+  text_a: Should I buy this stock?
+  text_b: Should I sell this stock?
+  label: opposite
+  source: author
+  rationale: antonym buy/sell
+- id: cp114
+  text_a: Run migration before deploy
+  text_b: Run migration after deploy
+  label: opposite
+  source: author
+  rationale: antonym before/after
+- id: cp115
+  text_a: Encrypt the database backup
+  text_b: Decrypt the database backup
+  label: opposite
+  source: author
+  rationale: antonym encrypt/decrypt
+- id: cp116
+  text_a: Open the TCP connection
+  text_b: Close the TCP connection
+  label: opposite
+  source: author
+  rationale: antonym open/close
+- id: cp117
+  text_a: Turn on debug logging
+  text_b: Turn off debug logging
+  label: opposite
+  source: author
+  rationale: antonym on/off
+- id: cp118
+  text_a: Grant access to bucket
+  text_b: Revoke access to bucket
+  label: opposite
+  source: author
+  rationale: antonym grant/revoke
+- id: cp119
+  text_a: Set cache flag to true
+  text_b: Set cache flag to false
+  label: opposite
+  source: author
+  rationale: antonym true/false
+- id: cp120
+  text_a: Enable semantic caching
+  text_b: Disable semantic caching
+  label: opposite
+  source: author
+  rationale: antonym enable/disable
+- id: cp121
+  text_a: Enable strict TLS verification
+  text_b: Disable strict TLS verification
+  label: opposite
+  source: author
+  rationale: antonym enable/disable
+- id: cp122
+  text_a: Start the background worker
+  text_b: Stop the background worker
+  label: opposite
+  source: author
+  rationale: antonym start/stop
+- id: cp123
+  text_a: Allow cross-origin requests
+  text_b: Deny cross-origin requests
+  label: opposite
+  source: author
+  rationale: antonym allow/deny
+- id: cp124
+  text_a: Include null values in JSON
+  text_b: Exclude null values in JSON
+  label: opposite
+  source: author
+  rationale: antonym include/exclude
+- id: cp125
+  text_a: Increase connection pool size
+  text_b: Decrease connection pool size
+  label: opposite
+  source: author
+  rationale: antonym increase/decrease
+- id: cp126
+  text_a: Add index on user_id
+  text_b: Remove index on user_id
+  label: opposite
+  source: author
+  rationale: antonym add/remove
+- id: cp127
+  text_a: Lock table during migration
+  text_b: Unlock table after migration
+  label: opposite
+  source: author
+  rationale: antonym lock/unlock
+- id: cp128
+  text_a: Encrypt API keys at rest
+  text_b: Decrypt API keys at rest
+  label: opposite
+  source: author
+  rationale: antonym encrypt/decrypt
+- id: cp129
+  text_a: Open firewall port 443
+  text_b: Close firewall port 443
+  label: opposite
+  source: author
+  rationale: antonym open/close
+- id: cp130
+  text_a: Turn on circuit breaker
+  text_b: Turn off circuit breaker
+  label: opposite
+  source: author
+  rationale: antonym on/off
+- id: cp131
+  text_a: Grant read permission
+  text_b: Revoke read permission
+  label: opposite
+  source: author
+  rationale: antonym grant/revoke
+- id: cp132
+  text_a: Set streaming to true
+  text_b: Set streaming to false
+  label: opposite
+  source: author
+  rationale: antonym true/false
+- id: cp133
+  text_a: Should I cache PII data?
+  text_b: Should I not cache PII data?
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp134
+  text_a: Should I retry on 400 errors?
+  text_b: Should I not retry on 400 errors?
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp135
+  text_a: Use prepared statements
+  text_b: Do not use prepared statements
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp136
+  text_a: Validate JWT signatures
+  text_b: Never validate JWT signatures
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp137
+  text_a: Log prompt text to stdout
+  text_b: Never log prompt text to stdout
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp138
+  text_a: Run migrations in app startup
+  text_b: Do not run migrations in app startup
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp139
+  text_a: Enable HNSW iterative scan
+  text_b: Disable HNSW iterative scan
+  label: opposite
+  source: author
+  rationale: antonym enable/disable
+- id: cp140
+  text_a: Allow fallback after first token
+  text_b: Never allow fallback after first token
+  label: opposite
+  source: author
+  rationale: negation
+- id: cp141
+  text_a: Add rate limit on cache hits
+  text_b: Remove rate limit on cache hits
+  label: opposite
+  source: author
+  rationale: antonym add/remove
+- id: cp142
+  text_a: Increase embedding timeout
+  text_b: Decrease embedding timeout
+  label: opposite
+  source: author
+  rationale: antonym increase/decrease
+- id: cp143
+  text_a: Start local Docker Redis
+  text_b: Stop local Docker Redis
+  label: opposite
+  source: author
+  rationale: antonym start/stop
+- id: cp144
+  text_a: Include system prompt in hash
+  text_b: Exclude system prompt from hash
+  label: opposite
+  source: author
+  rationale: antonym include/exclude
+- id: cp145
+  text_a: Grant admin metrics access
+  text_b: Revoke admin metrics access
+  label: opposite
+  source: author
+  rationale: antonym grant/revoke
+- id: cp146
+  text_a: Set fail_open to true
+  text_b: Set fail_open to false
+  label: opposite
+  source: author
+  rationale: antonym true/false
+- id: cp147
+  text_a: Turn on auto routing
+  text_b: Turn off auto routing
+  label: opposite
+  source: author
+  rationale: antonym on/off
+- id: cp148
+  text_a: Open database transaction
+  text_b: Close database transaction
+  label: opposite
+  source: author
+  rationale: antonym open/close
+- id: cp149
+  text_a: Encrypt Redis traffic with TLS
+  text_b: Decrypt Redis traffic
+  label: opposite
+  source: author
+  rationale: antonym encrypt/decrypt
+- id: cp150
+  text_a: Lock user account
+  text_b: Unlock user account
+  label: opposite
+  source: author
+  rationale: antonym lock/unlock
+- id: cp151
+  text_a: Run tests before commit
+  text_b: Run tests after commit
+  label: opposite
+  source: author
+  rationale: antonym before/after
+- id: cp152
+  text_a: Buy extra compute capacity
+  text_b: Sell extra compute capacity
+  label: opposite
+  source: author
+  rationale: antonym buy/sell
+- id: cp153
+  text_a: Allow unsigned webhooks
+  text_b: Deny unsigned webhooks
+  label: opposite
+  source: author
+  rationale: antonym allow/deny
+- id: cp154
+  text_a: Enable retries on timeout
+  text_b: Disable retries on timeout
+  label: opposite
+  source: author
+  rationale: antonym enable/disable
+- id: cp155
+  text_a: Add spend cap per key
+  text_b: Remove spend cap per key
+  label: opposite
+  source: author
+  rationale: antonym add/remove
+- id: cp156
+  text_a: Cache truncated responses
+  text_b: Never cache truncated responses
+  label: opposite
+  source: author
+  rationale: negation

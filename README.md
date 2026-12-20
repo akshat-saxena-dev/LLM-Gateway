@@ -29,14 +29,14 @@ All numbers below were measured directly against live `gemini-embedding-001` (76
 - Production `SEMANTIC_CACHE_THRESHOLD` remains at **0.92** until Phase 4 validation-set calibration.
 
 ## Phase 4 TODO
-- [ ] Build a labeled validation set of **150+ pairs** (paraphrase, near-miss, opposite), including pairs not written by the author.
-- [ ] Choose `SEMANTIC_CACHE_THRESHOLD` on the validation set at a target false-hit rate, and report the precision/recall tradeoff.
+- [x] Build a labeled validation set of **150+ pairs** (`evals/datasets/cache_pairs.yaml`, 156 balanced pairs: 52 paraphrase / 52 near-miss / 52 opposite). *Note: currently `source: author` only because no external download was performed; third-party QQP/PAWS sampling remains optional before finalizing a threshold.*
+- [ ] Run the live threshold sweep (`scripts/eval_cache_threshold.py`) and gateway eval CLI (`evals/cli.py`) after approval, then decide whether to adjust `SEMANTIC_CACHE_THRESHOLD` (`0.92`).
 
 ---
 
 ## Phase 3: Routing (Measured Results)
 
-Status: **Phases 1–3 complete** (Phase 4 observability & evals next).
+Status: **Phases 1–3 complete; Phase 4 code complete (awaiting approval to run live evals/threshold sweep).**
 
 ### Held-Out Evaluation (`evals/datasets/routing_heldout.yaml`, `n=36`, frozen before viewing results)
 
@@ -52,9 +52,33 @@ Status: **Phases 1–3 complete** (Phase 4 observability & evals next).
 - **Cache namespace for `auto`**: requests are namespaced by `"auto"` (the requested model string), recording actual `served_model` on store. Switching `ROUTER_STRATEGY` or retraining the classifier can serve an earlier model's cached response until TTL expiry.
 - **Streaming `X-Model-Served`**: for streaming responses, `X-Model-Served` reflects the **initial chosen model** because HTTP headers are sent before the first upstream chunk arrives (pre-first-token failover can still swap the upstream internally).
 - **`joblib` / pickle trust caveat**: `ClassifierRouter` loads `artifacts/router_classifier.joblib` once at startup via `joblib.load`. Only load artifacts generated locally from trusted training scripts; never load untrusted `.joblib` / `.pkl` files.
+- **Daily quota reset boundary drift**: Groq daily limits (RPD/TPD) reset at **00:00 UTC** (matching our UTC `_day_bucket`). Gemini API daily limits (RPD) reset at **midnight Pacific Time (PT)** (07:00 UTC PDT / 08:00 UTC PST), so our UTC bucket can drift 7–8 hours from Google's real reset.
+- **`rule_router.py` immutability statement (Step 0e)**: `rule_router.py` was not modified after the first held-out run, but this is **unverifiable** from git history because the file was untracked until commit.
 
 ### Known Limitations (Phase 3)
 - Small hand-labeled held-out set (`n=36`) produces wide confidence intervals.
-- Initial dataset labels were drafted by the assistant and await user review/relabeling.
+- **Single-author bias**: one agent wrote `RuleRouter`, the training set (`127` rows: 42 `simple`, 42 `medium`, 43 `hard`, all `synthetic_template: false`), and the held-out set (`36` rows).
 - Prompt token estimation (`chars / 4 * 1.15`) is a heuristic, not a provider tokenizer.
 - Complexity tiers (`simple` / `medium` / `hard`) are judgment-based.
+
+---
+
+## Phase 4: Observability & Evals (Code Ready, Live Runs Pending)
+
+### Async Usage Logging & Non-Blocking Logs
+- Bounded `asyncio.Queue` (`UsageService`) emits **exactly one `UsageRecord` per request** (including cache hits with embedding cost, errors, and mid-stream disconnects). Queue overflow drops records and increments `dropped` without blocking requests.
+- `api_key_hash` uses truncated HMAC-SHA256 with `API_KEY_HASH_SECRET`. No prompts, completions, auth headers, or raw keys are stored or logged.
+- Default sink: `USAGE_SINK=jsonl` (`evals/runs/usage.jsonl`), written off the event loop via `asyncio.to_thread`. Optional `PostgresUsageSink` uses parameterized `asyncpg.executemany`; idempotent DDL is provided as text in `sql/usage_logs.sql` (never executed by the agent).
+- Application logs emit through non-blocking `_DroppingQueueHandler` + `QueueListener`.
+- `GET /internal/metrics` requires a separate `ADMIN_API_KEY` (constant-time check; normal client keys receive `401`).
+
+### Eval CLI & Threshold Sweep
+Run dry-run projections (zero API calls, worst-case 3 attempts/request vs 80% RPD safe cap):
+```powershell
+.\.venv\Scripts\python.exe -m evals.cli --configs strong_only,cache_only --dry-run
+.\.venv\Scripts\python.exe -m evals.cli --configs router_only,cache_router --dry-run
+.\.venv\Scripts\python.exe scripts/eval_cache_threshold.py --dry-run
+```
+- **Recommended two-day live split**: Day 1 `strong_only,cache_only`; Day 2 `router_only,cache_router` (note cross-day latency confound).
+- All eval costs are labeled **notional list-price estimate**.
+- **Sample-size caveat**: with `104` negative pairs (`52 near_miss + 52 opposite`), even `0` false hits yields a Wilson 95% upper bound of **`~3.5%`**, so a `1%` false-hit target cannot be validated on this set alone.

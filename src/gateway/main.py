@@ -13,12 +13,13 @@ from fastapi.responses import JSONResponse
 from gateway.api.middleware import RequestContextMiddleware
 from gateway.api.routes_chat import router as chat_router
 from gateway.api.routes_health import router as health_router
+from gateway.api.routes_metrics import router as metrics_router
 from gateway.api.routes_models import router as models_router
 from gateway.cache.pgvector_semantic import PgvectorSemanticCache
 from gateway.cache.redis_exact import RedisExactCache
 from gateway.core.config import ModelsRegistry, Settings, load_models_registry
 from gateway.core.errors import BadRequestError, GatewayError
-from gateway.core.logging import configure_logging
+from gateway.core.logging import configure_logging, stop_logging
 from gateway.core.tokens import usd_to_micro_usd
 from gateway.providers.base import LLMProvider
 from gateway.providers.embedding import GeminiEmbeddingProvider
@@ -30,9 +31,11 @@ from gateway.services.circuit_breaker import CircuitBreakerRegistry
 from gateway.services.gateway_service import GatewayService
 from gateway.services.limits_service import LimitsService
 from gateway.services.model_quota import ModelQuotaLimiter
+from gateway.services.usage_service import JsonlUsageSink, PostgresUsageSink, UsageService
 from gateway.storage.cache_repo import SemanticCacheRepo, init_pgvector_connection
 from gateway.storage.db import create_db_pool
 from gateway.storage.redis_client import create_redis_client
+from gateway.storage.usage_repo import UsageRepo
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +72,7 @@ def create_app(
     semantic_cache=None,
     embedder=None,
     router=None,
+    usage_service=None,
     manage_external_resources: bool = True,
 ) -> FastAPI:
     app_settings = settings or Settings()
@@ -176,6 +180,23 @@ def create_app(
                 )
         app.state.router = app_router
 
+        app.state.semantic_cache = app_semantic_cache
+
+        app_usage_service = usage_service
+        if app_usage_service is None:
+            if app_settings.usage_sink == "postgres" and app.state.db_pool is not None:
+                sink = PostgresUsageSink(UsageRepo(app.state.db_pool))
+            else:
+                sink = JsonlUsageSink(app_settings.usage_jsonl_path)
+            app_usage_service = UsageService(
+                sink,
+                max_queue_size=app_settings.usage_queue_max_size,
+                batch_size=app_settings.usage_batch_size,
+                flush_interval_seconds=app_settings.usage_flush_interval_seconds,
+            )
+        app_usage_service.start()
+        app.state.usage_service = app_usage_service
+
         app.state.gateway_service = GatewayService(
             registry=app_registry,
             providers=created_providers,
@@ -187,6 +208,7 @@ def create_app(
             semantic_lookup_mode=app_settings.semantic_lookup_mode,
             embedding_price_per_1m_usd=app_registry.embedding.price_input_per_1m_usd,
             router=app_router,
+            usage_service=app_usage_service,
             escalation_flash_daily_cap=app_settings.escalation_flash_daily_cap,
             max_total_attempts=app_settings.max_total_attempts,
             per_attempt_timeout_seconds=app_settings.per_attempt_timeout_seconds,
@@ -199,6 +221,7 @@ def create_app(
         await app.state.gateway_service.drain_background_tasks()
         if isinstance(app_semantic_cache, PgvectorSemanticCache):
             await app_semantic_cache.drain_tasks()
+        await app_usage_service.drain_and_stop()
         for provider in created_providers.values():
             await provider.aclose()
         if created_embedder is not None and embedder is None:
@@ -207,6 +230,7 @@ def create_app(
             await app.state.redis.aclose()
         if manage_external_resources and app.state.db_pool is not None:
             await app.state.db_pool.close()
+        stop_logging()
 
     app = FastAPI(title="LLM Gateway", version="0.1.0", lifespan=lifespan)
     app.add_middleware(
@@ -234,6 +258,7 @@ def create_app(
         return JSONResponse(status_code=err.status_code, content=err.to_openai_payload())
 
     app.include_router(health_router)
+    app.include_router(metrics_router)
     app.include_router(models_router)
     app.include_router(chat_router)
     return app
