@@ -21,7 +21,6 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from typing import Any
 
 import httpx
 from openai import OpenAI
@@ -156,7 +155,6 @@ async def run_smoke(base_url: str, api_key: str) -> list[CheckResult]:
             latency_ms = int((time.monotonic() - t0) * 1000)
             if r.status_code == 200:
                 body = r.json()
-                served = body.get("model")
                 usage = body.get("usage", {})
                 choices = body.get("choices") or []
                 content = ""
@@ -286,7 +284,10 @@ async def run_smoke(base_url: str, api_key: str) -> list[CheckResult]:
                 timeout=CLIENT_TIMEOUT_SECONDS,
             )
 
-        burst_resps = await asyncio.gather(*[_burst_one(i) for i in range(11)], return_exceptions=True)
+        burst_resps = await asyncio.gather(
+            *[_burst_one(i) for i in range(11)],
+            return_exceptions=True,
+        )
         for item in burst_resps:
             if isinstance(item, BaseException):
                 crashed = True
@@ -333,7 +334,10 @@ def main() -> int:
     settings = Settings()
     keys = settings.parsed_gateway_keys()
     if not keys:
-        print("ERROR: No gateway API keys configured in Settings (GATEWAY_API_KEYS).", file=sys.stderr)
+        print(
+            "ERROR: No gateway API keys configured in Settings (GATEWAY_API_KEYS).",
+            file=sys.stderr,
+        )
         return 1
     api_key = keys[0]
 

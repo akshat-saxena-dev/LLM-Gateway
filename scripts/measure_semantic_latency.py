@@ -76,7 +76,7 @@ async def main() -> None:
             )
             db_ms.append((time.monotonic() - t0) * 1000.0)
 
-        # (c) 1 real combined end-to-end run + pairwise sums for all 10 runs (stays <=11 embed calls)
+        # (c) 1 real combined e2e run + pairwise sums for 10 runs (<=11 embed calls)
         t0 = time.monotonic()
         res_c = await embedder.embed("Which city is France's capital?", timeout_seconds=5.0)
         if res_c is not None:

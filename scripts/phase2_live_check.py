@@ -125,7 +125,9 @@ async def _run(base_url: str, keys: tuple[str, ...]) -> list[str]:
             )
             rows.append(_fmt("F (expect miss k2)", r_f, int((time.monotonic() - t0) * 1000)))
         else:
-            rows.append("F (expect miss k2)     SKIPPED (only 1 key configured in GATEWAY_API_KEYS)")
+            rows.append(
+                "F (expect miss k2)     SKIPPED (only 1 key configured in GATEWAY_API_KEYS)"
+            )
 
     return rows
 
