@@ -1,0 +1,94 @@
+# Model Registry — single source of truth for model IDs, pricing, limits, and capabilities.
+# Verify exact model availability and rates against your AI Studio & GroqCloud dashboards.
+# One cheap and one strong model per provider.
+
+providers:
+  gemini:
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+    api_key_env: "GEMINI_API_KEY"
+  groq:
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+
+embedding:
+  provider: "gemini"
+  model: "gemini-embedding-001"
+  dimensions: 768
+  version: "gemini-embedding-001:768"
+  price_input_per_1m_usd: 0.15
+
+models:
+  gemini-2.5-flash:
+    provider: "gemini"
+    tier: "cheap"
+    context_window: 1048576
+    max_output_tokens: 8192
+    price_input_per_1m_usd: 0.30
+    price_output_per_1m_usd: 2.50
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+    enabled: true
+
+  gemini-2.5-pro:
+    provider: "gemini"
+    tier: "strong"
+    context_window: 1048576
+    max_output_tokens: 8192
+    price_input_per_1m_usd: 1.25
+    price_output_per_1m_usd: 10.00
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+    enabled: true
+
+  openai/gpt-oss-20b:
+    provider: "groq"
+    tier: "cheap"
+    context_window: 131072
+    max_output_tokens: 8192
+    price_input_per_1m_usd: 0.075
+    price_output_per_1m_usd: 0.30
+    capabilities:
+      streaming: true
+      tools: true
+      vision: false
+      structured_output: true
+    enabled: true
+
+  openai/gpt-oss-120b:
+    provider: "groq"
+    tier: "strong"
+    context_window: 131072
+    max_output_tokens: 8192
+    price_input_per_1m_usd: 0.15
+    price_output_per_1m_usd: 0.60
+    capabilities:
+      streaming: true
+      tools: true
+      vision: false
+      structured_output: true
+    enabled: true
+
+# Explicit fallback ordering when a provider circuit breaker opens or fails before first token
+fallback_order:
+  gemini-2.5-flash:
+    - "openai/gpt-oss-20b"
+    - "gemini-2.5-pro"
+    - "openai/gpt-oss-120b"
+  gemini-2.5-pro:
+    - "openai/gpt-oss-120b"
+    - "gemini-2.5-flash"
+  openai/gpt-oss-20b:
+    - "gemini-2.5-flash"
+    - "openai/gpt-oss-120b"
+    - "gemini-2.5-pro"
+  openai/gpt-oss-120b:
+    - "gemini-2.5-pro"
+    - "openai/gpt-oss-20b"
+
+default_model: "gemini-2.5-flash"
