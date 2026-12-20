@@ -14,17 +14,21 @@ from gateway.api.middleware import RequestContextMiddleware
 from gateway.api.routes_chat import router as chat_router
 from gateway.api.routes_health import router as health_router
 from gateway.api.routes_models import router as models_router
+from gateway.cache.pgvector_semantic import PgvectorSemanticCache
+from gateway.cache.redis_exact import RedisExactCache
 from gateway.core.config import ModelsRegistry, Settings, load_models_registry
 from gateway.core.errors import BadRequestError, GatewayError
 from gateway.core.logging import configure_logging
 from gateway.core.tokens import usd_to_micro_usd
 from gateway.providers.base import LLMProvider
+from gateway.providers.embedding import GeminiEmbeddingProvider
 from gateway.providers.gemini import GeminiProvider
 from gateway.providers.groq import GroqProvider
 from gateway.services.circuit_breaker import CircuitBreakerRegistry
 from gateway.services.gateway_service import GatewayService
 from gateway.services.limits_service import LimitsService
 from gateway.services.model_quota import ModelQuotaLimiter
+from gateway.storage.cache_repo import SemanticCacheRepo, init_pgvector_connection
 from gateway.storage.db import create_db_pool
 from gateway.storage.redis_client import create_redis_client
 
@@ -59,6 +63,9 @@ def create_app(
     providers: dict[str, LLMProvider] | None = None,
     redis_client=None,
     db_pool=None,
+    exact_cache=None,
+    semantic_cache=None,
+    embedder=None,
     manage_external_resources: bool = True,
 ) -> FastAPI:
     app_settings = settings or Settings()
@@ -82,7 +89,10 @@ def create_app(
 
         if manage_external_resources and app.state.db_pool is None and app_settings.database_url:
             try:
-                app.state.db_pool = await create_db_pool(app_settings.database_url)
+                app.state.db_pool = await create_db_pool(
+                    app_settings.database_url,
+                    init_conn=init_pgvector_connection,
+                )
             except Exception:
                 logger.warning("db_pool_startup_failed", exc_info=True)
                 app.state.db_pool = None
@@ -104,12 +114,57 @@ def create_app(
             ),
         )
         app.state.model_quota = ModelQuotaLimiter(redis_client=app.state.redis)
+        created_embedder = embedder
+        if (
+            created_embedder is None
+            and manage_external_resources
+            and app_settings.gemini_api_key
+            and "gemini" in app_registry.providers
+        ):
+            created_embedder = GeminiEmbeddingProvider(
+                api_key=app_settings.gemini_api_key,
+                base_url=app_registry.providers["gemini"].base_url,
+                config=app_registry.embedding,
+                model_quota=app.state.model_quota,
+                connect_timeout=max(0.5, app_settings.semantic_cache_timeout_ms / 1000.0),
+            )
+        app.state.embedder = created_embedder
+
+        app_exact_cache = exact_cache or RedisExactCache(
+            app.state.redis,
+            ttl_seconds=app_settings.exact_cache_ttl_seconds,
+            lock_ttl_ms=app_settings.single_flight_lock_ms,
+            max_response_bytes=app_settings.max_cache_response_bytes,
+        )
+        app_semantic_cache = semantic_cache
+        if app_semantic_cache is None and (
+            created_embedder is not None and app.state.db_pool is not None
+        ):
+            cache_repo = SemanticCacheRepo(
+                app.state.db_pool,
+                ef_search=app_settings.semantic_cache_ef_search,
+            )
+            app_semantic_cache = PgvectorSemanticCache(
+                embedder=created_embedder,
+                repo=cache_repo,
+                similarity_threshold=app_settings.semantic_cache_threshold,
+                strict_similarity=app_settings.semantic_strict_similarity,
+                timeout_ms=app_settings.semantic_cache_timeout_ms,
+                store_timeout_ms=app_settings.semantic_store_timeout_ms,
+                ttl_seconds=app_settings.semantic_cache_ttl_seconds,
+                max_response_bytes=app_settings.max_cache_response_bytes,
+            )
+
         app.state.gateway_service = GatewayService(
             registry=app_registry,
             providers=created_providers,
             limits=app.state.limits,
             circuit_breakers=app.state.circuit_breakers,
             model_quota=app.state.model_quota,
+            exact_cache=app_exact_cache,
+            semantic_cache=app_semantic_cache,
+            semantic_lookup_mode=app_settings.semantic_lookup_mode,
+            embedding_price_per_1m_usd=app_registry.embedding.price_input_per_1m_usd,
             per_attempt_timeout_seconds=app_settings.per_attempt_timeout_seconds,
             total_timeout_seconds=app_settings.total_timeout_seconds,
             max_retries_per_provider=app_settings.max_retries_per_provider,
@@ -117,8 +172,13 @@ def create_app(
 
         yield
 
+        await app.state.gateway_service.drain_background_tasks()
+        if isinstance(app_semantic_cache, PgvectorSemanticCache):
+            await app_semantic_cache.drain_tasks()
         for provider in created_providers.values():
             await provider.aclose()
+        if created_embedder is not None and embedder is None:
+            await created_embedder.aclose()
         if manage_external_resources and app.state.redis is not None:
             await app.state.redis.aclose()
         if manage_external_resources and app.state.db_pool is not None:

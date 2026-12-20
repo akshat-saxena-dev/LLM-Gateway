@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from gateway.api.dependencies import (
@@ -29,6 +29,7 @@ def _format_sse(payload: dict | str) -> str:
 async def chat_completions(
     body: ChatCompletionRequest,
     request: Request,
+    x_cache: str | None = Header(default=None),
     api_key_hash: str = Depends(require_api_key_hash),
     request_id: str = Depends(get_request_id),
     gateway: GatewayService = Depends(get_gateway_service),
@@ -41,6 +42,7 @@ async def chat_completions(
             requested_model=body.model,
             api_key_hash=api_key_hash,
             request_id=request_id,
+            x_cache_header=x_cache,
         )
         headers = {
             "X-Model-Requested": body.model,
@@ -49,8 +51,10 @@ async def chat_completions(
             "X-Provider-Used": proxy_resp.provider,
             "X-Route-Reason": proxy_resp.route_reason,
             "X-Fallback-Used": "true" if proxy_resp.route_reason == "fallback" else "false",
-            "X-Cache-Status": "bypass",
+            "X-Cache-Status": proxy_resp.cache_status,
         }
+        if proxy_resp.cache_similarity is not None:
+            headers["X-Cache-Similarity"] = f"{proxy_resp.cache_similarity:.4f}"
         return JSONResponse(content=proxy_resp.result.to_openai_dict(), headers=headers)
 
     async def event_stream() -> AsyncIterator[str]:

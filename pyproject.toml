@@ -12,6 +12,8 @@ dependencies = [
     "pyyaml>=6.0.2",
     "asyncpg>=0.30.0",
     "redis>=5.2.0",
+    "pgvector>=0.3.6",
+    "numpy>=2.0.0",
 ]
 
 [project.optional-dependencies]

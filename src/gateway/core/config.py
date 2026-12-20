@@ -178,6 +178,18 @@ class Settings(BaseSettings):
     circuit_breaker_failure_threshold: int = Field(default=5, gt=0)
     circuit_breaker_reset_seconds: float = Field(default=30.0, gt=0.0)
 
+    exact_cache_ttl_seconds: int = Field(default=3600, gt=0)
+    semantic_cache_ttl_seconds: int = Field(default=86400, gt=0)
+    semantic_cache_threshold: float = Field(default=0.92, gt=0.0, le=1.0)
+    semantic_strict_similarity: float = Field(default=0.95, gt=0.0, le=1.0)
+    # Defaulted just above measured combined p95 (2072ms); keep configurable.
+    semantic_cache_timeout_ms: int = Field(default=2200, ge=50, le=5000)
+    semantic_store_timeout_ms: int = Field(default=6000, ge=500, le=30000)
+    semantic_lookup_mode: Literal["race", "wait"] = Field(default="race")
+    semantic_cache_ef_search: int = Field(default=100, ge=10, le=1000)
+    single_flight_lock_ms: int = Field(default=15000, ge=1000, le=60000)
+    max_cache_response_bytes: int = Field(default=131_072, gt=0)
+
     @field_validator("log_level")
     @classmethod
     def _uppercase_log_level(cls, value: str) -> str:
