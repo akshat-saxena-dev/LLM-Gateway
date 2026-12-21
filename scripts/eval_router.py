@@ -31,6 +31,29 @@ def wilson_95_ci(correct: int, total: int, z: float = 1.959963984540054) -> tupl
     return max(0.0, center - margin), min(1.0, center + margin)
 
 
+def build_route_request(case: dict):
+    """Build RouteRequest for a held-out case including declared expected_capabilities."""
+    caps = set(case.get("expected_capabilities") or [])
+    payload: dict = {
+        "messages": [{"role": "user", "content": case["prompt"]}],
+    }
+    if "structured_output" in caps:
+        payload["response_format"] = {"type": "json_object"}
+    if "tools" in caps:
+        payload["tools"] = [{"type": "function", "function": {"name": "lookup"}}]
+    if "vision" in caps:
+        payload["messages"] = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": case["prompt"]},
+                    {"type": "image_url", "image_url": {"url": "https://example.com/a.png"}},
+                ],
+            }
+        ]
+    return extract_route_features(payload, requested_model="auto")
+
+
 def evaluate_router(router, cases: list[dict]) -> dict:
     correct = 0
     total = len(cases)
@@ -39,25 +62,7 @@ def evaluate_router(router, cases: list[dict]) -> dict:
     fallbacks = 0
 
     for case in cases:
-        caps = set(case.get("expected_capabilities") or [])
-        payload = {
-            "messages": [{"role": "user", "content": case["prompt"]}],
-        }
-        if "structured_output" in caps:
-            payload["response_format"] = {"type": "json_object"}
-        if "tools" in caps:
-            payload["tools"] = [{"type": "function", "function": {"name": "lookup"}}]
-        if "vision" in caps:
-            payload["messages"] = [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": case["prompt"]},
-                        {"type": "image_url", "image_url": {"url": "https://example.com/a.png"}},
-                    ],
-                }
-            ]
-        req = extract_route_features(payload, requested_model="auto")
+        req = build_route_request(case)
         dec = router.route(req, text=case["prompt"])
         latencies_us.append(dec.routing_time_us)
         if dec.strategy.value == "rules_fallback":

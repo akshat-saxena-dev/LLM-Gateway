@@ -95,6 +95,13 @@ Every number below is directly traceable to the script or test named beside it:
 
 *(CIs overlap substantially; no statistical superiority claimed. `ROUTER_STRATEGY=rules` remains default.)*
 
+**Owner blind & final relabeling (`scripts/eval_router_relabeled.py`, `RuleRouter` unchanged):**
+- Held-out labels were redone blind by the project owner (**`29/36`** agreement with the original agent draft); **`3`** labels (`h08`, `h14`, `h17`) were revised after seeing disagreements (final **`32/36`** agreement). `expected_tier` was preserved untouched; `blind_label`, `blind_unsure`, and `reviewed_by_user_label` were added.
+- **Agent labels (`expected_tier`)**: `RuleRouter` `30/36` (`83.33%`, CI `[68.11%, 92.13%]`) | `ClassifierRouter` `33/36` (`91.67%`, CI `[78.17%, 97.13%]`).
+- **User blind labels (`blind_label`)**: `RuleRouter` `29/36` (`80.56%`, CI `[64.97%, 90.25%]`) | `ClassifierRouter` `28/36` (`77.78%`, CI `[61.92%, 88.28%]`).
+- **User final labels (`reviewed_by_user_label`)**: `RuleRouter` `28/36` (`77.78%`, CI `[61.92%, 88.28%]`) | `ClassifierRouter` `29/36` (`80.56%`, CI `[64.97%, 90.25%]`).
+- Tier boundaries are judgment-based and `n=36` produces wide, overlapping confidence intervals; do **not** claim one router beats the other. `RuleRouter` was **not** changed.
+
 ### Day 1 & Day 2 Gateway Evals (`scripts/summarize_evals.py` — do NOT compare latency across days)
 | Day | Config | n | Checks Passed | Wilson 95% CI | Cache Status Counts | Served Models |
 | --- | --- | --- | --- | --- | --- | --- |
