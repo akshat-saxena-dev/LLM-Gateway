@@ -1,0 +1,301 @@
+providers:
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+embedding:
+  provider: gemini
+  model: gemini-embedding-001
+  dimensions: 768
+  version: gemini-embedding-001:768
+  price_input_per_1m_usd: 0.15
+  limits:
+    tier: free
+    rpm: 100000
+    rpd: 1000000
+    tpm: 100000000
+    tpd: 1000000000
+models:
+  gemini-3.1-flash-lite:
+    provider: gemini
+    tier: cheap
+    role: primary_cheap
+    auto_eligible: true
+    escalation_only: false
+    tier_affinity:
+    - simple
+    - medium
+    context_window: 1048576
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.25
+    price_output_per_1m_usd: 1.5
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  gemini-3.5-flash-lite:
+    provider: gemini
+    tier: cheap
+    role: secondary_cheap
+    auto_eligible: true
+    escalation_only: false
+    tier_affinity:
+    - simple
+    - medium
+    context_window: 1048576
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.3
+    price_output_per_1m_usd: 2.5
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  gemini-3.8-flash:
+    provider: gemini
+    tier: strong
+    role: escalation_only
+    auto_eligible: true
+    escalation_only: true
+    tier_affinity:
+    - hard
+    context_window: 1048576
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 1.5
+    price_output_per_1m_usd: 7.5
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  gemini-3.6-flash:
+    provider: gemini
+    tier: strong
+    role: escalation_only
+    auto_eligible: true
+    escalation_only: true
+    tier_affinity:
+    - hard
+    context_window: 1048576
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 1.5
+    price_output_per_1m_usd: 7.5
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  gemma-4-31b-it:
+    provider: gemini
+    tier: cheap
+    role: bulk_eval
+    auto_eligible: false
+    escalation_only: false
+    tier_affinity: []
+    context_window: 262144
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.0
+    price_output_per_1m_usd: 0.0
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  gemma-4-26b-a4b-it:
+    provider: gemini
+    tier: cheap
+    role: bulk_eval
+    auto_eligible: false
+    escalation_only: false
+    tier_affinity: []
+    context_window: 262144
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.0
+    price_output_per_1m_usd: 0.0
+    capabilities:
+      streaming: true
+      tools: true
+      vision: true
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  openai/gpt-oss-20b:
+    provider: groq
+    tier: cheap
+    role: primary_cheap
+    auto_eligible: true
+    escalation_only: false
+    tier_affinity:
+    - simple
+    context_window: 131072
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.075
+    price_output_per_1m_usd: 0.3
+    capabilities:
+      streaming: true
+      tools: true
+      vision: false
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  openai/gpt-oss-120b:
+    provider: groq
+    tier: strong
+    role: primary_strong
+    auto_eligible: true
+    escalation_only: false
+    tier_affinity:
+    - medium
+    - hard
+    context_window: 131072
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.33
+    price_output_per_1m_usd: 0.71
+    capabilities:
+      streaming: true
+      tools: true
+      vision: false
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+  qwen/qwen3.8-27b:
+    provider: groq
+    tier: strong
+    role: secondary_strong
+    auto_eligible: true
+    escalation_only: false
+    tier_affinity:
+    - medium
+    - hard
+    context_window: 131072
+    max_output_tokens: 8192
+    default_max_tokens: 1024
+    price_input_per_1m_usd: 0.8
+    price_output_per_1m_usd: 4.0
+    capabilities:
+      streaming: true
+      tools: true
+      vision: false
+      structured_output: true
+      system_prompt: true
+    limits:
+      tier: free
+      rpm: 100000
+      rpd: 1000000
+      tpm: 100000000
+      tpd: 1000000000
+    enabled: true
+fallback_order:
+  gemini-3.1-flash-lite:
+  - openai/gpt-oss-20b
+  - gemini-3.5-flash-lite
+  - openai/gpt-oss-120b
+  - gemini-3.8-flash
+  gemini-3.5-flash-lite:
+  - gemini-3.1-flash-lite
+  - openai/gpt-oss-20b
+  - openai/gpt-oss-120b
+  gemini-3.8-flash:
+  - openai/gpt-oss-120b
+  - gemini-3.6-flash
+  - qwen/qwen3.8-27b
+  - gemini-3.1-flash-lite
+  gemini-3.6-flash:
+  - openai/gpt-oss-120b
+  - gemini-3.8-flash
+  - qwen/qwen3.8-27b
+  - gemini-3.1-flash-lite
+  gemma-4-31b-it:
+  - gemma-4-26b-a4b-it
+  gemma-4-26b-a4b-it:
+  - gemma-4-31b-it
+  openai/gpt-oss-20b:
+  - gemini-3.1-flash-lite
+  - gemini-3.5-flash-lite
+  - openai/gpt-oss-120b
+  openai/gpt-oss-120b:
+  - gemini-3.8-flash
+  - qwen/qwen3.8-27b
+  - gemini-3.6-flash
+  - openai/gpt-oss-20b
+  qwen/qwen3.8-27b:
+  - openai/gpt-oss-120b
+  - gemini-3.8-flash
+  - gemini-3.1-flash-lite
+default_model: gemini-3.1-flash-lite
+eval_defaults:
+  bulk_eval_model: gemma-4-31b-it
+  max_output_tokens_cap: 256
+  max_prompt_chars: 1200
+  daily_chat_call_budget: 200
+  daily_embedding_call_budget: 500
+  hard_cost_budget_usd: 0.5

@@ -107,14 +107,16 @@ Every number below is directly traceable to the script or test named beside it:
 - `router_only` moved `22` of `30` requests off `openai/gpt-oss-120b` (quota preservation; `$0` on free tier, notional list-price estimate only).
 - **Note on `gpt-oss-20b` retries**: the earlier "5 of 6 took 2 attempts (`12.5–13.8s`)" finding came from `usage.jsonl` rows with latency `> 8s`; it is only per-item reproducible in future runs after Phase 5 Step 0 (`X-Request-ID` + `X-Attempts` recorded in `evals/cli.py`).
 
-### Local Load Test (`scripts/load_test.py` — single Windows machine, fake upstream `50ms`, Redis DB 15)
+### Local Load Test (`scripts/load_test.py` — single Windows machine, fake upstream `50ms`, Redis DB 15, `evals/load_test_models.yaml`)
+*Excludes the semantic/`pgvector` path (`DATABASE_URL=""`). Request counts: `120` at `c=10`, `300` at `c=50`, `600` at `c=200` (each split `1/3 exact_hit`, `1/3 miss`, `1/3 stream`).*
+
 | Concurrency | Requests | Throughput (req/s) | Error Rate | Usage Drops | `exact_hit` p50 (ms) | `miss` p50 / overhead (ms) | `stream` p50 / overhead (ms) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `10` | `60` | `78.28` | `0.00%` | `0` | `30.55` | `125.34` / `75.34` | `156.12` / `106.12` |
-| `50` | `150` | `228.45` | `33.33%`* | `0` | `113.52` | *(0 ok — quota 429)* | `210.62` / `160.62` |
-| `200` | `300` | `155.11` | `27.67%`* | `0` | `1028.09` | `970.36` / `920.36` | `938.11` / `888.11` |
+| `10` | `120` | `40.04` | `0.00%` | `0` | `118.60` | `263.09` / `213.09` | `282.53` / `232.53` |
+| `50` | `300` | `41.73` | `0.00%` | `0` | `661.52` | `1217.72` / `1167.72` | `1466.17` / `1416.17` |
+| `200` | `600` | `34.39` | `1.50%`* | `0` | `2365.06` | `4104.43` / `4054.43` | `4558.04` / `4508.04` |
 
-*\*Errors on non-cached `miss` requests at concurrency `50` and `200` were clean `429` rejections from the gateway's per-model free-tier RPM limiter (`gemini-3.1-flash-lite` 15 RPM, `gpt-oss-20b` 10 RPM, `gemini-3.5-flash-lite` 15 RPM). Load generator, gateway, and fake upstream share one Windows machine; numbers are a local lower bound, not production benchmarks.*
+*\*At `c=200`, `9 / 600` requests errored (`3 exact_hit`, `6 miss`; `200/200` stream ok) due to single-process Windows event-loop / localhost contention (`p99` reached `16.1s`). Load generator, gateway, and fake upstream share one Windows machine; numbers are a local lower bound, not production benchmarks. GitHub Actions CI (`.github/workflows/ci.yml`) has not been run remotely.*
 
 ---
 

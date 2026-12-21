@@ -188,3 +188,34 @@ def test_security_redis_key_injection_prevented_by_hashing() -> None:
     assert "\n" not in key
     assert "FLUSHALL" not in key
     assert "INJECT" not in key
+
+
+async def test_provider_error_upstream_json_message_exposure_documented() -> None:
+    """Documents current behavior: OpenAICompatibleProvider._extract_error_message
+    forwards JSON body error.message / message into ProviderError.message.
+    """
+    from gateway.providers.openai_compat import GeminiProvider
+
+    sentinel = "UPSTREAM_JSON_BODY_SENTINEL_7788"
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code=500,
+            json={"error": {"message": f"upstream detail {sentinel}"}},
+        )
+
+    transport = httpx.MockTransport(_handler)
+    client = httpx.AsyncClient(transport=transport)
+    provider = GeminiProvider(api_key="fake", client=client)
+    try:
+        try:
+            await provider.chat_completion(
+                {"messages": [{"role": "user", "content": "hi"}]},
+                model="gemini-3.1-flash-lite",
+            )
+            raise AssertionError("expected ProviderError")
+        except ProviderError as exc:
+            # Known finding: JSON error.message IS forwarded to ProviderError.message
+            assert sentinel in exc.message
+    finally:
+        await client.aclose()

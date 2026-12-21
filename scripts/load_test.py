@@ -31,7 +31,7 @@ FAKE_LATENCY_MS = 50.0
 TEST_KEY = "loadtest-key-local-only"
 ADMIN_KEY = "loadtest-admin-local-only"
 REDIS_URL_ISOLATED = "redis://localhost:6379/15"
-REQUESTS_PER_LEVEL = {10: 60, 50: 150, 200: 300}
+REQUESTS_PER_LEVEL = {10: 120, 50: 300, 200: 600}
 
 
 def _drain_stream(stream) -> None:
@@ -185,6 +185,7 @@ async def _amain() -> int:
             "ADMIN_API_KEY": ADMIN_KEY,
             "REDIS_URL": REDIS_URL_ISOLATED,
             "DATABASE_URL": "",
+            "MODELS_CONFIG_PATH": "evals/load_test_models.yaml",
             "MAX_CONCURRENCY_GLOBAL": "256",
             "MAX_CONCURRENCY_PER_KEY": "256",
             "RATE_LIMIT_RPM_PER_KEY": "100000",

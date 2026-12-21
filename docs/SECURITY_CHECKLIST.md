@@ -16,5 +16,7 @@
 | `pip-audit` dependency scan (report-only, no upgrades) | REPORTED | 0 vulnerabilities in app runtime deps; 12 advisories (6 unique IDs) in `pip 25.2` (not upgraded); `llm-gateway` skipped as local package |
 
 ## Open / Unfixed Notes
-- `GatewayError` currently forwards `exc.message` on `ProviderError`; verify in Step 2 whether `test_security_sentinel_never_leaks_on_upstream_error_body` shows any leak in the HTTP response body itself.
+- **`ProviderError.message` forwards upstream JSON `error.message` / `message`**: `src/gateway/providers/openai_compat.py:34-45` (`_extract_error_message`) extracts JSON error message text from `>= 400` upstream responses and passes it to `ProviderError` at line 99 (non-JSON bodies fall back to `"Upstream provider '<name>' returned HTTP <code>."`). Documented by `test_provider_error_upstream_json_message_exposure_documented`.
+- **Load test scope**: `scripts/load_test.py` used `DATABASE_URL=""` (excluded semantic/`pgvector` path) and `evals/load_test_models.yaml` with request counts `120 / 300 / 600` (`c=10/50/200`).
+- **CI remote run**: `.github/workflows/ci.yml` has not been run remotely.
 - `joblib.load` executes pickle code: only load locally trained, trusted classifier artifacts (`artifacts/router_classifier.joblib`).
