@@ -1,6 +1,7 @@
 # LLM Gateway
 
 ![CI](https://github.com/akshat-saxena-dev/LLM-Gateway/actions/workflows/ci.yml/badge.svg)
+🎥 [60-second demo](https://youtu.be/LEr5vxrcAmo)
 
 OpenAI-compatible proxy (`POST /v1/chat/completions`, `GET /v1/models`, `GET /health`, `GET /ready`) with atomic rate/spend/quota limits, circuit breaking, exact + semantic caching, rule & classifier model routing, async usage logging, and an evaluation harness.
 
