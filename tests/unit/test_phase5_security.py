@@ -190,32 +190,41 @@ def test_security_redis_key_injection_prevented_by_hashing() -> None:
     assert "INJECT" not in key
 
 
-async def test_provider_error_upstream_json_message_exposure_documented() -> None:
-    """Documents current behavior: OpenAICompatibleProvider._extract_error_message
-    forwards JSON body error.message / message into ProviderError.message.
+async def test_provider_error_sanitizes_upstream_json_message(caplog) -> None:
+    """Verifies OpenAICompatibleProvider uses a static client-facing error message
+    and logs the upstream detail server-side truncated to 200 chars.
     """
+    import logging
+
     from gateway.providers.openai_compat import GeminiProvider
 
     sentinel = "UPSTREAM_JSON_BODY_SENTINEL_7788"
+    long_detail = f"upstream detail {sentinel} " + ("x" * 260)
 
     def _handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             status_code=500,
-            json={"error": {"message": f"upstream detail {sentinel}"}},
+            json={"error": {"message": long_detail}},
         )
 
     transport = httpx.MockTransport(_handler)
     client = httpx.AsyncClient(transport=transport)
     provider = GeminiProvider(api_key="fake", client=client)
     try:
-        try:
-            await provider.chat_completion(
-                {"messages": [{"role": "user", "content": "hi"}]},
-                model="gemini-3.1-flash-lite",
-            )
-            raise AssertionError("expected ProviderError")
-        except ProviderError as exc:
-            # Known finding: JSON error.message IS forwarded to ProviderError.message
-            assert sentinel in exc.message
+        with caplog.at_level(logging.WARNING):
+            try:
+                await provider.chat_completion(
+                    {"messages": [{"role": "user", "content": "hi"}]},
+                    model="gemini-3.1-flash-lite",
+                )
+                raise AssertionError("expected ProviderError")
+            except ProviderError as exc:
+                assert exc.message == "Upstream provider 'gemini' returned HTTP 500."
+                assert sentinel not in exc.message
+        matched = [r for r in caplog.records if r.message == "upstream_http_error"]
+        assert len(matched) == 1
+        logged_detail = getattr(matched[0], "upstream_error", "")
+        assert sentinel in logged_detail
+        assert len(logged_detail) == 200
     finally:
         await client.aclose()

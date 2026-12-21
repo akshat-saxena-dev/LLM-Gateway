@@ -138,6 +138,7 @@ Every number below is directly traceable to the script or test named beside it:
 - **`UsageRecord.cache_status` logged as `"error"` on semantic hits** (fixed in Phase 4): both `wait` and `race` semantic-hit return branches now update `usage_ctx` (`test_exactly_one_usage_record_on_race_cancelled_upstream_and_exception`).
 - **Circular author labels**: author-written cache pairs share authorship with `verifier.py`, so `0/104` false hits on the author slice is circular.
 - **PAWS dataset label error (`paws_n16`)**: removed identical-text pair (`cos=1.0000`) from `evals/datasets/cache_pairs.yaml` and documented in its header.
+- **Upstream JSON error message sanitization** (fixed in Phase 5): `OpenAICompatibleProvider._raise_for_status` returns a static client-facing message (provider name + HTTP status) and logs upstream `error.message` server-side truncated to 200 chars (`test_provider_error_sanitizes_upstream_json_message`).
 - **`QueueListener` test race** (fixed in Phase 4): tests reading `capsys.readouterr().out` after requests now flush via `stop_logging()` before reading stdout.
 
 ---

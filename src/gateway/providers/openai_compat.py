@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -13,6 +14,8 @@ import httpx
 from gateway.core.errors import ProviderError
 from gateway.providers.base import ChatResult, ChatStreamChunk, LLMProvider, NormalizedUsage
 from gateway.providers.retry import is_retryable_status, parse_retry_after
+
+logger = logging.getLogger(__name__)
 
 
 def _extract_usage(raw_usage: dict[str, Any] | None) -> NormalizedUsage:
@@ -92,12 +95,19 @@ class OpenAICompatibleProvider(LLMProvider):
             return
         retryable = is_retryable_status(response.status_code)
         retry_after = parse_retry_after(response.headers.get("retry-after"))
-        message = _extract_error_message(
-            response,
-            f"Upstream provider '{self.name}' returned HTTP {response.status_code}.",
-        )
+        static_message = f"Upstream provider '{self.name}' returned HTTP {response.status_code}."
+        upstream_detail = _extract_error_message(response, "")
+        if upstream_detail:
+            logger.warning(
+                "upstream_http_error",
+                extra={
+                    "provider": self.name,
+                    "status_code": response.status_code,
+                    "upstream_error": upstream_detail[:200],
+                },
+            )
         raise ProviderError(
-            message,
+            static_message,
             provider=self.name,
             status_code=response.status_code,
             retryable=retryable,
