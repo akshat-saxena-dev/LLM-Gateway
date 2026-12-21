@@ -90,3 +90,42 @@ Run dry-run projections (zero API calls, worst-case 3 attempts/request vs 80% RP
   - **PAWS label noise**: `paws_n16` (identical normalized text, `cos=1.0000`) was removed as a dataset label error; several remaining `near_miss` rows (`paws_n14`, `paws_n07`, `paws_n20`) are arguably paraphrases.
   - **Author-pair circularity**: author-written pairs share an author with `verifier.py`, so `author` slice results (`0/104` false hits with verifier ON) are circular and must not be read as an unbiased generalization estimate.
 - **Phase 3 bug fixed in Phase 4**: explicit-model fallback (`idx > 0`) to `escalation_only` models (`gemini-3.6-flash` / `gemini-3.8-flash`) previously bypassed `reserve_escalation_slot`. Fixed in `src/gateway/services/gateway_service.py` so explicit fallback enforces the shared daily Redis escalation cap (`test_explicit_model_fallback_enforces_escalation_cap`).
+
+### Measured Eval Results (Day 1 & Day 2 — do NOT compare latency across days)
+
+| Day | Config | n | Checks Passed | Wilson 95% CI | Fallback Served | Cache Status Counts | Served Models |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Day 1 | `strong_only` | 30 | `30 / 30` | `[88.65%, 100.00%]` | `0` | `bypass: 30` | `openai/gpt-oss-120b: 30` |
+| Day 1 | `cache_only` | 30 | `30 / 30` | `[88.65%, 100.00%]` | `0` | `miss: 25`, `exact_hit: 5` | `openai/gpt-oss-120b: 30` |
+| Day 2 | `router_only` | 30 | `30 / 30` | `[88.65%, 100.00%]` | `0` | `bypass: 30` | `gemini-3.1-flash-lite: 18`, `openai/gpt-oss-120b: 8`, `openai/gpt-oss-20b: 4` |
+| Day 2 | `cache_router` | 30 | `30 / 30` | `[88.65%, 100.00%]` | `0` | `miss: 24`, `exact_hit: 5`, `semantic_hit: 1` | `gemini-3.1-flash-lite: 20`, `openai/gpt-oss-120b: 8`, `openai/gpt-oss-20b: 2` |
+
+**Latency split by `cache_status` (from `scripts/summarize_evals.py`):**
+- Day 1 `strong_only`: `bypass` (`n=30`) p50 `605ms`, p95 `996ms`.
+- Day 1 `cache_only`: `exact_hit` (`n=5`) p50 `20ms`, p95 `27ms`; `miss` (`n=25`) p50 `546ms`, p95 `1850ms`.
+- Day 2 `router_only`: `bypass` (`n=30`) p50 `1207ms`, p95 `13000ms`.
+- Day 2 `cache_router`: `exact_hit` (`n=5`) p50 `42ms`, p95 `202ms`; `miss` (`n=24`) p50 `2317ms`, p95 `10726ms`; `semantic_hit` (`n=1`) `1936ms`.
+
+**Measured observations (no new claims):**
+- **Quality**: All 4 configs passed `30/30` objective checks (`Wilson 95% CI: 88.65%–100.00%`). No quality difference can be claimed at `n=30`.
+- **Quota preservation**: `router_only` moved `22` of `30` requests off `openai/gpt-oss-120b` (`18` to `gemini-3.1-flash-lite`, `4` to `openai/gpt-oss-20b`, `8` stayed on `120b`). This is a quota-preservation result; cost is a notional list-price estimate (`$0` on free tier).
+- **Cache hits (`cache_router`)**: `5` exact hits and `1` semantic hit (`p02`, a paraphrase, check passed — `1` of `5` paraphrases; no hit rate claimed). Exact-hit savings depend on the `5` repeats included in the prompt mix.
+- **Reliability finding**: `5` of `6` `openai/gpt-oss-20b` requests took `2` attempts after the `12s` per-attempt timeout and returned `200` in `12.5–13.8s`; `fallback_used` stayed `false` because the retry was on the same model. This is not a router-latency cost.
+- **Known limitations**: `n=30`, author-written prompts, Day 1 and Day 2 ran on different days (latency confound), and tier mapping sends some simple prompts to `openai/gpt-oss-20b`, which looked slow here (not changed). `evals/runs/usage.jsonl` is not joinable per eval item because `day*.jsonl` lacks `request_id`/`timestamp`.
+
+### Phase 4 Exit Checklist
+
+| Item | Status | Test or Evidence |
+| --- | --- | --- |
+| Async bounded usage queue + drop counter + shutdown drain | PASS | `test_usage_queue_full_drops_without_blocking`, `test_usage_batch_flush_by_size_and_time`, `test_usage_sink_failure_isolated_and_retried`, `test_usage_shutdown_drains_cleanly_no_leaked_tasks` |
+| Dedicated `USAGE_HMAC_SECRET` (ephemeral random + warning if unset) | PASS | `test_usage_hmac_secret_ephemeral_when_unset_and_warns_without_leaking` |
+| Exactly one `UsageRecord` per request (disconnect, race cancel, exception) | PASS | `test_exactly_one_usage_record_on_mid_stream_disconnect`, `test_exactly_one_usage_record_on_race_cancelled_upstream_and_exception` |
+| Non-blocking `QueueHandler` logging + sentinel no-leak | PASS | `test_queue_handler_slow_sink_does_not_block_caller`, `test_sentinel_never_leaks_and_x_cache_bypass_never_writes`, `test_sentinel_never_leaks_in_logs_or_headers` |
+| `/internal/metrics` requires `ADMIN_API_KEY` | PASS | `test_internal_metrics_requires_admin_key_rejects_client_key` |
+| 150+ labeled cache pairs (incl. 30+ third-party) | PASS | `evals/datasets/cache_pairs.yaml` (`195` pairs: `156` author + `39` third-party PAWS; `paws_n16` removed as label error) |
+| Third-party pair distribution match | PARTIAL | Limitation: third-party pairs are long Wikipedia PAWS statements, not short user queries (`n=39`, wide CIs) |
+| Threshold sweep & recommendation | PARTIAL | `scripts/eval_cache_threshold.py` completed offline (`to_embed=0`); **no change recommended, data supports no strong claim** (`SEMANTIC_CACHE_THRESHOLD` remains `0.92`) |
+| Resumable eval CLI, budget caps, manifest, purity, TPM pacing | PASS | `test_eval_resumable_and_objective_checks`, `test_eval_cli_hard_caps_refuse_before_live_run`, `test_strong_only_purity_and_paired_unique_analysis`, `test_model_pacer_tpm_counts_reasoning_tokens`, `test_eval_dry_run_makes_zero_provider_calls` |
+| Explicit-model fallback enforces shared daily escalation cap | PASS | `test_explicit_model_fallback_enforces_escalation_cap` |
+| Day 1 & Day 2 live eval runs summarized offline | PASS | `scripts/summarize_evals.py` on `day1.jsonl` & `day2.jsonl` (`30/30` all 4 configs) |
+| Per-item join from `usage.jsonl` to `day*.jsonl` | PARTIAL | Not joinable (`day*.jsonl` lacks `request_id`/`timestamp`; `usage.jsonl` mixes earlier runs) |
