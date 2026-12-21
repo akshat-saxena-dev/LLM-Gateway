@@ -1,6 +1,23 @@
 # LLM Gateway
 
+![CI](https://github.com/akshat-saxena-dev/LLM-Gateway/actions/workflows/ci.yml/badge.svg)
+
 OpenAI-compatible proxy (`POST /v1/chat/completions`, `GET /v1/models`, `GET /health`, `GET /ready`) with atomic rate/spend/quota limits, circuit breaking, exact + semantic caching, rule & classifier model routing, async usage logging, and an evaluation harness.
+
+### Results at a glance
+- **Exact cache speedup**: `exact_hit` p50 **20 ms** vs `miss` p50 **546 ms** (Day 1 `cache_only`).
+- **Why raw cosine needs a verifier**: `'enable 2FA'` vs `'disable 2FA'` (**0.79**) outscored a true paraphrase (**0.78**).
+- **Quota preservation**: `router_only` moved **22 of 30** eval requests off `openai/gpt-oss-120b`.
+- **Verification**: **152** passing tests including real Redis/`pgvector` integration, chaos, and security suites.
+- **Local load test**: ~**40 req/s**, **0%** error rate at `c=10` and `c=50` (single Windows machine, fake upstream `50 ms`).
+
+### Why I built it / design decisions
+- **Fail-open cache, fail-closed limits**: keep serving when Redis cache, `pgvector`, or embeddings fail; reject (`503`) if rate/spend limits cannot be checked.
+- **Atomic Lua spend cap**: enforce per-key and global budgets safely under concurrency with reconciliation.
+- **Immediate 429 failover**: record `Retry-After` as a Redis cooldown and skip to the next candidate with zero wait.
+- **`race` vs `wait` semantic lookup**: default to `race` so slow embeddings (`984 ms` combined p50) never add tail latency when the upstream wins.
+- **Deterministic verifier over raw cosine**: block negation, antonym, number, date, entity, and content-word mismatches regardless of cosine score.
+- **Honest limitations**: small `n`, author-drafted datasets, PAWS mismatch, and notional free-tier costs are reported openly rather than overstated.
 
 ---
 
@@ -37,13 +54,13 @@ flowchart LR
    curl http://localhost:8000/ready
    ```
 
-For Neon PostgreSQL setup, run the idempotent DDL in [sql/usage_logs.sql](file:///c:/Users/AKSHAT%20SAXENA/Documents/LLM-Gateway/sql/usage_logs.sql) in the Neon SQL Editor.
+For Neon PostgreSQL setup, run the idempotent DDL in [sql/usage_logs.sql](sql/usage_logs.sql) in the Neon SQL Editor.
 
 ---
 
 ## Configuration
 
-All environment variables are documented in [.env.example](file:///c:/Users/AKSHAT%20SAXENA/Documents/LLM-Gateway/.env.example). Key settings:
+All environment variables are documented in [.env.example](.env.example). Key settings:
 - **Providers & keys**: `GEMINI_API_KEY`, `GROQ_API_KEY`, `GATEWAY_API_KEYS`, `ADMIN_API_KEY` (required for `GET /internal/metrics`).
 - **HMAC secret reconciliation**: `USAGE_HMAC_SECRET` is the dedicated env var used by `src/gateway/api/dependencies.py` for truncated HMAC-SHA256 `api_key_hash` values; if unset, `Settings` generates a random per-process secret and logs a warning without printing the secret. `API_KEY_HASH_SECRET` remains in `Settings` with the same ephemeral-fallback behavior and no hardcoded constant default.
 - **Operator-only base-URL overrides**: `GEMINI_BASE_URL_OVERRIDE`, `GROQ_BASE_URL_OVERRIDE` (empty by default; logs a startup warning when set; never controllable by client request fields/headers; used only for local fake-upstream load testing).
@@ -123,7 +140,7 @@ Every number below is directly traceable to the script or test named beside it:
 | `50` | `300` | `41.73` | `0.00%` | `0` | `661.52` | `1217.72` / `1167.72` | `1466.17` / `1416.17` |
 | `200` | `600` | `34.39` | `1.50%`* | `0` | `2365.06` | `4104.43` / `4054.43` | `4558.04` / `4508.04` |
 
-*\*At `c=200`, `9 / 600` requests errored (`3 exact_hit`, `6 miss`; `200/200` stream ok) due to single-process Windows event-loop / localhost contention (`p99` reached `16.1s`). Load generator, gateway, and fake upstream share one Windows machine; numbers are a local lower bound, not production benchmarks. GitHub Actions CI (`.github/workflows/ci.yml`) has not been run remotely.*
+*\*At `c=200`, `9 / 600` requests errored (`3 exact_hit`, `6 miss`; `200/200` stream ok) due to single-process Windows event-loop / localhost contention (`p99` reached `16.1s`). Load generator, gateway, and fake upstream share one Windows machine; numbers are a local lower bound, not production benchmarks. CI passes on `ubuntu-24.04`, Python `3.12`, with Redis and `pgvector` service containers.*
 
 ---
 
@@ -148,6 +165,7 @@ Every number below is directly traceable to the script or test named beside it:
 - **Streaming `UsageRecord.status_code` & `error_type`** (fixed in Phase 5): `stream_chat_completion` now records `200` on completion, upstream/gateway error status + `error_type` on pre-token or mid-stream failures, and `499` / `ClientDisconnect` on client disconnect (`test_stream_usage_record_statuses`).
 - **Upstream JSON error message sanitization** (fixed in Phase 5): `OpenAICompatibleProvider._raise_for_status` returns a static client-facing message (provider name + HTTP status) and logs upstream `error.message` server-side truncated to 200 chars (`test_provider_error_sanitizes_upstream_json_message`).
 - **`QueueListener` test race** (fixed in Phase 4): tests reading `capsys.readouterr().out` after requests now flush via `stop_logging()` before reading stdout.
+- **GitHub Actions CI collection failure** (fixed): added `"."` to `[tool.pytest.ini_options] pythonpath` in `pyproject.toml`, added `scripts/__init__.py`, exported `LOCAL_PGVECTOR_URL` in `.github/workflows/ci.yml`, and switched CI to `python -m pytest -q`.
 
 ---
 
@@ -174,4 +192,4 @@ docker compose up -d redis pgvector
 .\.venv\Scripts\python.exe scripts/load_test.py
 ```
 
-Security verification checklist: [docs/SECURITY_CHECKLIST.md](file:///c:/Users/AKSHAT%20SAXENA/Documents/LLM-Gateway/docs/SECURITY_CHECKLIST.md).
+Security verification checklist: [docs/SECURITY_CHECKLIST.md](docs/SECURITY_CHECKLIST.md).
