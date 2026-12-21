@@ -1127,6 +1127,8 @@ class GatewayService:
             served_model = ""
             served_provider = ""
             attempts = 0
+            stream_status_code = 500
+            stream_error_type: str | None = None
 
             try:
                 last_error: ProviderError | None = None
@@ -1135,6 +1137,8 @@ class GatewayService:
                     if attempts >= self._max_total_attempts:
                         break
                     if await is_disconnected():
+                        stream_status_code = 499
+                        stream_error_type = "ClientDisconnect"
                         return
                     remaining_budget = deadline - time.monotonic()
                     if remaining_budget <= 0:
@@ -1184,6 +1188,8 @@ class GatewayService:
 
                         async for chunk in upstream:
                             if await is_disconnected():
+                                stream_status_code = 499
+                                stream_error_type = "ClientDisconnect"
                                 return
                             if not first_token_sent:
                                 first_token_sent = True
@@ -1218,6 +1224,8 @@ class GatewayService:
                                 "latency_ms": int((time.monotonic() - start) * 1000),
                             },
                         )
+                        stream_status_code = 200
+                        stream_error_type = None
                         return
                     except ProviderError as exc:
                         last_error = exc
@@ -1248,6 +1256,19 @@ class GatewayService:
                     "All configured upstream providers are currently unavailable.",
                     code="all_providers_unavailable",
                 )
+            except (GeneratorExit, asyncio.CancelledError):
+                if stream_status_code != 200:
+                    stream_status_code = 499
+                    stream_error_type = "ClientDisconnect"
+                raise
+            except GatewayError as exc:
+                stream_status_code = exc.status_code
+                stream_error_type = type(exc).__name__
+                raise
+            except Exception as exc:
+                stream_status_code = 500
+                stream_error_type = type(exc).__name__
+                raise
             finally:
                 self._emit_usage(
                     request_id=request_id,
@@ -1262,7 +1283,7 @@ class GatewayService:
                     similarity=None,
                     fallback_used=attempts > 1,
                     attempts=attempts,
-                    status_code=200 if first_token_sent else 500,
+                    status_code=stream_status_code,
                     latency_ms=int((time.monotonic() - start) * 1000),
                     ttft_ms=None,
                     prompt_tokens=last_usage.prompt_tokens,
@@ -1270,7 +1291,7 @@ class GatewayService:
                     embedding_tokens=0,
                     tokens_estimated=False,
                     cost_usd=actual_micro / 1_000_000.0,
-                    error_type=None,
+                    error_type=stream_error_type,
                 )
                 await self._limits.reconcile_spend(reservation, actual_micro)
 

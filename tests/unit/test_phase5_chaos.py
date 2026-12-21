@@ -40,6 +40,7 @@ def _client(app):
 async def test_chaos_timeout_5xx_empty_all_models_down(test_settings, fake_redis) -> None:
     test_settings.per_attempt_timeout_seconds = 0.08
     test_settings.total_timeout_seconds = 1.0
+    test_settings.circuit_breaker_failure_threshold = 20
     registry = load_models_registry("config/models.yaml")
     sink = _MemSink()
     usage = UsageService(sink, max_queue_size=20, batch_size=1)
@@ -126,6 +127,7 @@ async def test_chaos_timeout_5xx_empty_all_models_down(test_settings, fake_redis
 async def test_chaos_mid_stream_upstream_disconnect_never_falls_back(
     test_settings, fake_redis
 ) -> None:
+    test_settings.circuit_breaker_failure_threshold = 20
     registry = load_models_registry("config/models.yaml")
     sink = _MemSink()
     usage = UsageService(sink, max_queue_size=20, batch_size=1)
@@ -185,6 +187,7 @@ async def test_chaos_redis_down_fails_closed_for_limits(test_settings) -> None:
         async def aclose(self):
             return None
 
+    test_settings.circuit_breaker_failure_threshold = 20
     registry = load_models_registry("config/models.yaml")
     app = create_app(
         settings=test_settings,
@@ -206,3 +209,123 @@ async def test_chaos_redis_down_fails_closed_for_limits(test_settings) -> None:
             )
             assert r.status_code == 503
             assert "error" in r.json()
+
+
+async def test_stream_usage_record_statuses(test_settings, fake_redis) -> None:
+    """Verify exact status_code and error_type on the single UsageRecord for:
+    1. successful stream -> 200
+    2. pre-token upstream failure (all models) -> 503
+    3. mid-stream client disconnect -> 499
+    4. mid-stream upstream error -> 502
+    """
+    test_settings.circuit_breaker_failure_threshold = 20
+    registry = load_models_registry("config/models.yaml")
+    sink = _MemSink()
+    usage = UsageService(sink, max_queue_size=20, batch_size=1)
+    gemini = MockProvider("gemini")
+    groq = MockProvider("groq")
+
+    app = create_app(
+        settings=test_settings,
+        registry=registry,
+        providers={"gemini": gemini, "groq": groq},
+        redis_client=fake_redis,
+        db_pool=MockDBPool(),
+        usage_service=usage,
+        manage_external_resources=False,
+    )
+    async with app.router.lifespan_context(app):
+        async with _client(app) as client:
+            # 1. Successful stream -> 200
+            r_ok = await client.post(
+                "/v1/chat/completions",
+                headers={"Authorization": "Bearer key-alpha"},
+                json={
+                    "model": "gemini-3.1-flash-lite",
+                    "stream": True,
+                    "messages": [{"role": "user", "content": "ok stream"}],
+                },
+            )
+            assert r_ok.status_code == 200
+            assert "[DONE]" in r_ok.text
+
+            # 2. Pre-token upstream failure on all models -> 503
+            async def _pre_token_fail(_payload, _model):
+                raise ProviderError("boom", provider="x", status_code=503, retryable=True)
+                yield  # pragma: no cover
+
+            gemini.stream_handler = _pre_token_fail
+            groq.stream_handler = _pre_token_fail
+            r_pre = await client.post(
+                "/v1/chat/completions",
+                headers={"Authorization": "Bearer key-alpha"},
+                json={
+                    "model": "gemini-3.1-flash-lite",
+                    "stream": True,
+                    "messages": [{"role": "user", "content": "pre fail"}],
+                },
+            )
+            assert r_pre.status_code == 200
+            assert '"error"' in r_pre.text
+
+            # 3. Mid-stream client disconnect -> 499 (tested directly via is_disconnected,
+            # since httpx.ASGITransport buffers the full streaming body before returning).
+            seen = 0
+
+            async def _disconnect_after_first() -> bool:
+                return seen >= 1
+
+            async def _two_chunks(_payload, model):
+                yield ChatStreamChunk(
+                    response_id="sd1",
+                    model=model,
+                    created=1700000000,
+                    choices=[{"index": 0, "delta": {"role": "assistant", "content": "c1"}}],
+                )
+                yield ChatStreamChunk(
+                    response_id="sd1",
+                    model=model,
+                    created=1700000000,
+                    choices=[{"index": 0, "delta": {"content": "c2"}, "finish_reason": "stop"}],
+                )
+
+            gemini.stream_handler = _two_chunks
+            async for _chunk in app.state.gateway_service.stream_chat_completion(
+                payload={"messages": [{"role": "user", "content": "disconnect"}]},
+                requested_model="gemini-3.1-flash-lite",
+                api_key_hash="test-hash",
+                request_id="req-disc-1",
+                is_disconnected=_disconnect_after_first,
+            ):
+                seen += 1
+            assert seen == 1
+
+            # 4. Mid-stream upstream error -> 502
+            async def _mid_err_stream(_payload, model):
+                yield ChatStreamChunk(
+                    response_id="sm1",
+                    model=model,
+                    created=1700000000,
+                    choices=[{"index": 0, "delta": {"role": "assistant", "content": "c1"}}],
+                )
+                raise ProviderError("mid break", provider="gemini", status_code=502, retryable=True)
+
+            gemini.stream_handler = _mid_err_stream
+            r_mid = await client.post(
+                "/v1/chat/completions",
+                headers={"Authorization": "Bearer key-alpha"},
+                json={
+                    "model": "gemini-3.1-flash-lite",
+                    "stream": True,
+                    "messages": [{"role": "user", "content": "mid err"}],
+                },
+            )
+            assert r_mid.status_code == 200
+            assert "c1" in r_mid.text
+        await asyncio.sleep(0.15)
+
+    assert [r.status_code for r in sink.records] == [200, 503, 499, 502]
+    assert sink.records[0].error_type is None
+    assert sink.records[1].error_type == "ProviderError"
+    assert sink.records[2].error_type == "ClientDisconnect"
+    assert sink.records[3].error_type == "ProviderError"
