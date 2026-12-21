@@ -9,6 +9,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     services:
       redis:
@@ -42,6 +43,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Install dependencies
         run: |
@@ -54,5 +56,11 @@ jobs:
       - name: Run pytest
         env:
           REDIS_URL: redis://localhost:6379/0
+          LOCAL_PGVECTOR_URL: postgresql://gwtest:gwtest_local_only@localhost:5433/gwtest
           TEST_PGVECTOR_URL: postgresql://gwtest:gwtest_local_only@localhost:5433/gwtest
-        run: pytest -q
+          GEMINI_API_KEY: fake-ci-gemini-key
+          GROQ_API_KEY: fake-ci-groq-key
+          GATEWAY_API_KEYS: fake-ci-gateway-key
+          ADMIN_API_KEY: fake-ci-admin-key
+          USAGE_HMAC_SECRET: fake-ci-usage-hmac-secret
+        run: python -m pytest -q
