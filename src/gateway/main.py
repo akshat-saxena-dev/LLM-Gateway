@@ -46,7 +46,7 @@ def _build_providers(settings: Settings, registry: ModelsRegistry) -> dict[str, 
     if gemini_cfg and settings.gemini_api_key:
         providers["gemini"] = GeminiProvider(
             api_key=settings.gemini_api_key,
-            base_url=gemini_cfg.base_url,
+            base_url=settings.gemini_base_url_override or gemini_cfg.base_url,
             connect_timeout=settings.connect_timeout_seconds,
             read_timeout=settings.read_timeout_seconds,
         )
@@ -54,7 +54,7 @@ def _build_providers(settings: Settings, registry: ModelsRegistry) -> dict[str, 
     if groq_cfg and settings.groq_api_key:
         providers["groq"] = GroqProvider(
             api_key=settings.groq_api_key,
-            base_url=groq_cfg.base_url,
+            base_url=settings.groq_base_url_override or groq_cfg.base_url,
             connect_timeout=settings.connect_timeout_seconds,
             read_timeout=settings.read_timeout_seconds,
         )

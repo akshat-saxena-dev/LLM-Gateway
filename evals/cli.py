@@ -366,6 +366,8 @@ async def _run_live(
                         "item_id": item["id"],
                         "item_kind": item.get("kind", "original"),
                         "repeat": 0,
+                        "request_id": r.headers.get("x-request-id", ""),
+                        "attempts": int(r.headers.get("x-attempts", "0") or 0),
                         "status_code": r.status_code,
                         "cache_status": r.headers.get("x-cache-status", "unknown"),
                         "route_strategy": r.headers.get("x-route-strategy", "unknown"),

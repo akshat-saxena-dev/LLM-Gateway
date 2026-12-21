@@ -57,9 +57,15 @@ def _print_day(day_label: str, jsonl_path: Path, summary_path: Path) -> None:
         cache_counts = dict(Counter(str(r.get("cache_status", "unknown")) for r in items))
         served_counts = dict(Counter(str(r.get("served_model", "")) for r in items))
         print(f"\n[{cfg}]")
+        has_attempts = any("attempts" in r for r in items)
+        if has_attempts:
+            att_gt_1 = sum(1 for r in items if int(r.get("attempts") or 0) > 1)
+            attempts_str = str(att_gt_1)
+        else:
+            attempts_str = "not joinable (day*.jsonl lacks request_id/timestamp)"
         print(f"  n={n}, checks_passed={passed}/{n}, wilson_95_ci=[{lo*100:.2f}%, {hi*100:.2f}%]")
         print(f"  fallback_served_count={fb_served}")
-        print("  attempts_gt_1=not joinable (day*.jsonl lacks request_id/timestamp)")
+        print(f"  attempts_gt_1={attempts_str}")
         print(f"  cache_status_counts={cache_counts}")
         print(f"  served_model_counts={served_counts}")
 

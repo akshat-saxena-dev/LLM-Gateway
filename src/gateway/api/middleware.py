@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 
 from fastapi import Request
@@ -11,16 +12,24 @@ from starlette.responses import Response
 
 from gateway.core.errors import PayloadTooLargeError
 
+_SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def _sanitize_request_id(raw: str | None) -> str:
+    if raw and _SAFE_REQUEST_ID_RE.match(raw):
+        return raw
+    return str(uuid.uuid4())
+
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
-    """Assigns X-Request-ID and enforces max request body size early."""
+    """Assigns sanitized X-Request-ID and enforces max request body size early."""
 
     def __init__(self, app, *, max_body_bytes: int) -> None:
         super().__init__(app)
         self._max_body_bytes = max_body_bytes
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+        request_id = _sanitize_request_id(request.headers.get("x-request-id"))
         request.state.request_id = request_id
 
         content_length = request.headers.get("content-length")

@@ -166,6 +166,9 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = Field(default="", repr=False)
     groq_api_key: str = Field(default="", repr=False)
+    # Operator-only local testing overrides (never client-controlled)
+    gemini_base_url_override: str = Field(default="")
+    groq_base_url_override: str = Field(default="")
     gateway_api_keys: str = Field(default="", repr=False)
     api_key_hash_secret: str = Field(default="", repr=False)
     usage_hmac_secret: str = Field(default="", repr=False)
@@ -235,6 +238,16 @@ class Settings(BaseSettings):
             logger.warning(
                 "api_key_hash_secret_unset_using_ephemeral",
                 extra={"env_var": "API_KEY_HASH_SECRET"},
+            )
+        if self.gemini_base_url_override:
+            logger.warning(
+                "provider_base_url_override_active",
+                extra={"provider": "gemini", "env_var": "GEMINI_BASE_URL_OVERRIDE"},
+            )
+        if self.groq_base_url_override:
+            logger.warning(
+                "provider_base_url_override_active",
+                extra={"provider": "groq", "env_var": "GROQ_BASE_URL_OVERRIDE"},
             )
         return self
 

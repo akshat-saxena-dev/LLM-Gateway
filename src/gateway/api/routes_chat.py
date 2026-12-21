@@ -61,6 +61,7 @@ async def chat_completions(
             "X-Route-Reason": proxy_resp.route_reason,
             "X-Fallback-Used": "true" if fallback_used else "false",
             "X-Cache-Status": proxy_resp.cache_status,
+            "X-Attempts": str(proxy_resp.attempts),
         }
         if proxy_resp.cache_similarity is not None:
             headers["X-Cache-Similarity"] = f"{proxy_resp.cache_similarity:.4f}"
